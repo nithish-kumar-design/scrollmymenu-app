@@ -28,6 +28,17 @@ curl -X POST https://your-domain/api/admin/plan -H "x-admin-code: YOUR_CODE" -H 
 ```
 The store id is the end of its menu link (`/m/abc12345`). A live subscription always counts as paid.
 
+## Releases and UAT
+Order: this computer (dev), pulpyfi.com (UAT), then the cloud (production). Every release is a tag on `main`; the same
+package goes to UAT and later to production, only the settings differ.
+```
+git tag v1.2 && git push origin main v1.2
+cd store-app && node tools/make-package.js v1.2     # writes _deploy/scrollmymenu-v1.2.zip
+```
+UAT settings: `NODE_ENV=production` (keeps menus outside the app folder, so a redeploy does not wipe them),
+`BASE_URL=https://www.pulpyfi.com`, `ACCESS_CODE`, `TEST_MODE=0`, `ADMIN_CODE`, and the two reading keys.
+To roll back, upload the previous release's package. Keep the old zips.
+
 ## Private test on a public address
 Set `ACCESS_CODE`. Nobody can reach the app without it (menu pages, their photos, the legal pages and `/healthz` stay public),
 the login code is shown on screen, every login starts clean and every store is paid. Never use these for real stores.

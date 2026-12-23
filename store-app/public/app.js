@@ -68,7 +68,7 @@
 
   // ---- 1. landing ------------------------------------------------------------------------------
   function landing() {
-    show(`<div class="top"><div class="brand brand-hero">${window.SMSign.logoSvg()}</div><span class="ver" aria-label="Version 1.1">v1.1</span></div>
+    show(`<div class="top"><div class="brand brand-hero">${window.SMSign.logoSvg()}</div><span class="ver" aria-label="Version 1.2">v1.2</span></div>
       <h1>Your menu, as a reel.<br>Ready in 1 minute.</h1>
       <p>Upload a photo or PDF of your menu. We read it, make the photos, build the menu page and give you a QR code for your tables.</p>
       <ul class="points"><li><b>1</b>Log in with your mobile number</li><li><b>2</b>Upload your menu</li><li><b>3</b>Download your QR code</li></ul>
