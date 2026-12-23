@@ -32,7 +32,7 @@
 | `image` | no | One square photo, compressed (about 480 px, about 40 KB). Without it the screen shows the initials on a coloured background. |
 | `color` | no | Dominant colour of the image, as `#RRGGBB`. The owner app should compute it at upload. It tints the fade and background. |
 
-The sample data lives in the `STORE` object at the top of the script in `2_Source_Code_Edit_Here/Main.dc.html`.
+The sample data lives in the `STORE` object at the top of the script in `customer-menu/Main.dc.html`.
 
 ## Which of the 278 business types fit
 

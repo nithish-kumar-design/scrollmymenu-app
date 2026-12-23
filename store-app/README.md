@@ -23,7 +23,7 @@ Set `DEMO_DELAY_MS=6000` to make the demo slow like the real thing so you can se
 ## The GitHub Pages demo (no server)
 
 GitHub Pages can only host static files, so it cannot run this server. `node build-static.js` (or `npm run build:static`) builds `dist-static/`: the same portal screens with the server replaced by a small in-browser stand-in (`demo/mock-api.js`). The menu is packed into the link itself (`menu.html#...`), so nothing is stored anywhere and the QR code contains the whole menu; the QR therefore changes when the owner edits. It uses a sample café menu and drawn illustrations. It is a demo of the experience only.
-Live at https://nithish-kumar-design.github.io/ScrollMyMenu/ . Publish: see `../1_Documentation/04-BUILD-AND-DEPLOY.md`.
+Live at https://nithish-kumar-design.github.io/ScrollMyMenu/ . Publish: see `../docs/04-BUILD-AND-DEPLOY.md`.
 
 ## The flow
 
@@ -40,7 +40,7 @@ Live at https://nithish-kumar-design.github.io/ScrollMyMenu/ . Publish: see `../
 
 ```
 public/            the owner screens (plain HTML, CSS, JS: no framework, mobile first)
-  diner-template.html   the customer menu page (built from ../2_Source_Code_Edit_Here)
+  diner-template.html   the customer menu page (built from ../customer-menu)
 server.js          the web server and all routes
 lib/auth.js        mobile-number login (one-time code), signed session cookie, rate limits
 lib/sms.js         sends the code (demo log, or Twilio)

@@ -1,10 +1,10 @@
-// Step 2: _work/standalone.html -> ../3_Latest_Build_Ready_To_Publish/ (minified page + photos + static files, ready to publish).
+// Step 2: _work/standalone.html -> build/ (minified page + photos + static files, ready to publish).
 const fs = require('fs');
 const path = require('path');
 const { minify } = require('terser');
 const CleanCSS = require('clean-css');
 const SRC = path.join(__dirname, '_work/standalone.html');
-const DIST = path.join(__dirname, '..', '3_Latest_Build_Ready_To_Publish');
+const DIST = path.join(__dirname, 'build');
 const OUT = path.join(DIST, 'index.html');
 
 (async () => {
@@ -41,7 +41,7 @@ const OUT = path.join(DIST, 'index.html');
   const used = new Set((h.match(/img\/([a-z0-9]+)\.jpg/g) || []).map((x) => x.slice(4)));
   used.forEach((f) => fs.copyFileSync(path.join(__dirname, 'photos', f), path.join(DIST, 'img', f)));
   ['flutter_service_worker.js', '.nojekyll', 'README.md'].forEach((f) => fs.copyFileSync(path.join(__dirname, 'static', f), path.join(DIST, f)));
-  const info = ['ScrollMyMenu diner menu build', 'Built: ' + new Date().toISOString().slice(0, 10), 'Files: index.html + img/ (' + used.size + ' photos)', 'Publish: copy these files to the GitHub Pages repo (4_Website_Repo_GitHub_Pages) and push.', ''];
+  const info = ['ScrollMyMenu diner menu build', 'Built: ' + new Date().toISOString().slice(0, 10), 'Files: index.html + img/ (' + used.size + ' photos)', 'Publish: copy these files to the GitHub Pages repo (sites/diner-menu) and push.', ''];
   fs.writeFileSync(path.join(DIST, 'BUILD-INFO.txt'), info.join('\n'));
   console.log('wrote', OUT, h.length, 'bytes (from', fs.statSync(SRC).size + ')');
 })().catch((e) => { console.error(e); process.exit(1); });

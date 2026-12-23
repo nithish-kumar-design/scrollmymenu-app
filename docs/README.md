@@ -8,12 +8,12 @@ Last updated: 18 Dec 2026.
 
 | Folder / file | What it is |
 |---|---|
-| `3_Latest_Build_Ready_To_Publish/` | **The latest build.** The finished, minified page (`index.html`) plus `img/` (48 photos). Can be ahead of what is live: it includes the owner-app hook and security fix (see `09-OWNER-APP.md`); `4_...` is what is live. |
-| `2_Source_Code_Edit_Here/` | **The source.** `Main.dc.html` is the one file to edit; `npm run build` rebuilds the build folder. See `04-BUILD-AND-DEPLOY.md`. |
-| `4_Website_Repo_GitHub_Pages/` | The git repo that publishes to GitHub Pages. Copy the build into it and push to deploy. Keeps the deploy history. |
-| `5_Owner_Web_App/` | The store-owner onboarding app (login, menu upload, AI reading, photos, QR). Demo mode works with no keys. See its README and `09-OWNER-APP.md`. |
-| `6_Owner_Portal_Demo_GitHub_Pages/` | Git repo of the online owner-portal demo (browser-only, sample data). Live: https://nithish-kumar-design.github.io/ScrollMyMenu/ |
-| `1_Documentation/` | This documentation (everything from the design and build conversation). |
+| `customer-menu/build/` | **The latest build.** The finished, minified page (`index.html`) plus `img/` (48 photos). Can be ahead of what is live: it includes the owner-app hook and security fix (see `09-OWNER-APP.md`); `4_...` is what is live. |
+| `customer-menu/` | **The source.** `Main.dc.html` is the one file to edit; `npm run build` rebuilds the build folder. See `04-BUILD-AND-DEPLOY.md`. |
+| `sites/diner-menu/` | The git repo that publishes to GitHub Pages. Copy the build into it and push to deploy. Keeps the deploy history. |
+| `store-app/` | The store-owner onboarding app (login, menu upload, AI reading, photos, QR). Demo mode works with no keys. See its README and `09-OWNER-APP.md`. |
+| `sites/portal-demo/` | Git repo of the online owner-portal demo (browser-only, sample data). Live: https://nithish-kumar-design.github.io/ScrollMyMenu/ |
+| `docs/` | This documentation (everything from the design and build conversation). |
 
 ## Links
 

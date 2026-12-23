@@ -42,7 +42,7 @@ What we tried, what changed, and why. Newest decisions at the bottom of each sec
 
 - Removed the demo businesses, the page-scroll experiment, the category list, the details panel, per-length text sizing, unused thumbnails and dead code. Page went from 121 KB to 49 KB.
 - Store data is now the plain structure `categories → items`.
-- Source and build were made reproducible from `2_Source_Code_Edit_Here/`.
+- Source and build were made reproducible from `customer-menu/`.
 
 ## Hosting
 

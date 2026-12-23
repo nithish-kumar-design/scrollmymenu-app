@@ -28,8 +28,8 @@
 
 ## How to retest quickly
 
-Serve `3_Latest_Build_Ready_To_Publish/` over http and check: swipe through a whole category, cross into the next one, wrap from the last category to the first and back, save and open My list, rotate to landscape, open at 320 px width.
+Serve `customer-menu/build/` over http and check: swipe through a whole category, cross into the next one, wrap from the last category to the first and back, save and open My list, rotate to landscape, open at 320 px width.
 
-## Owner app (5_Owner_Web_App)
+## Owner app (store-app)
 
 See its README ("What has been verified"). In short: 8 automated tests pass (`npm test`); the full flow was run in a browser at phone and desktop sizes; QR codes decode to the right address; hostile text in item names cannot run code on the customer page. Not yet verified: the live Claude / OpenAI image / Twilio services, real menu photos, real phones, Instagram login.

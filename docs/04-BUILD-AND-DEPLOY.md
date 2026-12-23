@@ -2,29 +2,29 @@
 
 ## What is where
 
-- `2_Source_Code_Edit_Here/Main.dc.html`: **the single source file.** It holds the screen template, the CSS and the script. The store data is the `STORE` object at the top of the script.
-- `2_Source_Code_Edit_Here/photos/`: the 48 compressed photos (`<id>.jpg`).
-- `2_Source_Code_Edit_Here/menu_photos_map/blobs.txt`: maps each photo id to the artifact asset address used inside `Main.dc.html` (`/_blob/<hash>`), so the build can swap them for `img/<id>.jpg`.
-- `2_Source_Code_Edit_Here/static/`: files copied into every build (`flutter_service_worker.js`, `.nojekyll`, `README.md`).
-- `2_Source_Code_Edit_Here/kill_sw.js`, `favicon.txt`: small pieces added to the page head by the build.
-- `3_Latest_Build_Ready_To_Publish/`: the output (created by the build, safe to delete and regenerate).
+- `customer-menu/Main.dc.html`: **the single source file.** It holds the screen template, the CSS and the script. The store data is the `STORE` object at the top of the script.
+- `customer-menu/photos/`: the 48 compressed photos (`<id>.jpg`).
+- `customer-menu/menu_photos_map/blobs.txt`: maps each photo id to the artifact asset address used inside `Main.dc.html` (`/_blob/<hash>`), so the build can swap them for `img/<id>.jpg`.
+- `customer-menu/static/`: files copied into every build (`flutter_service_worker.js`, `.nojekyll`, `README.md`).
+- `customer-menu/kill_sw.js`, `favicon.txt`: small pieces added to the page head by the build.
+- `customer-menu/build/`: the output (created by the build, safe to delete and regenerate).
 
 ## Change and rebuild
 
-1. Edit `2_Source_Code_Edit_Here/Main.dc.html`.
-2. In `2_Source_Code_Edit_Here`: `npm install` (first time only), then `npm run build`.
+1. Edit `customer-menu/Main.dc.html`.
+2. In `customer-menu`: `npm install` (first time only), then `npm run build`.
    - Step 1 (`build_standalone.js`) turns the source into a plain page with a tiny built-in runtime.
-   - Step 2 (`build_minify.js`) minifies the CSS and script and writes `../3_Latest_Build_Ready_To_Publish/` (page + photos + static files).
-3. Open `3_Latest_Build_Ready_To_Publish/index.html` through any local web server to test (photos need to be served over http, not opened as a file). Example: `python -m http.server 8801` inside that folder.
+   - Step 2 (`build_minify.js`) minifies the CSS and script and writes `build/` (page + photos + static files).
+3. Open `customer-menu/build/index.html` through any local web server to test (photos need to be served over http, not opened as a file). Example: `python -m http.server 8801` inside that folder.
 
 ## Keep the owner app's copy of the page in step
 
-The owner app serves the customer page from `5_Owner_Web_App/public/diner-template.html`. `npm run build` copies the new page there by itself; restart the owner app to see it. Tests run on GitHub on every push (`.github/workflows/test.yml`).
+The owner app serves the customer page from `store-app/public/diner-template.html`. `npm run build` copies the new page there by itself; restart the owner app to see it. Tests run on GitHub on every push (`.github/workflows/test.yml`).
 
 ## Deploy (only when you say "deploy")
 
-1. Copy the contents of `3_Latest_Build_Ready_To_Publish/` (except `BUILD-INFO.txt` if you like) into `4_Website_Repo_GitHub_Pages/`.
-2. In `4_Website_Repo_GitHub_Pages/`: `git add -A`, `git commit` with the local identity, `git push origin main`.
+1. Copy the contents of `customer-menu/build/` (except `BUILD-INFO.txt` if you like) into `sites/diner-menu/`.
+2. In `sites/diner-menu/`: `git add -A`, `git commit` with the local identity, `git push origin main`.
 3. GitHub Pages updates in about 30–60 seconds. Check https://nithish-kumar-design.github.io/hellomenu/ (add `?v=2` to dodge the browser cache).
 4. A returning visitor may keep the old page for a few minutes; a reload fixes it.
 
@@ -51,9 +51,9 @@ Node.js (the build uses the `terser` and `clean-css` packages, installed by `npm
 
 The real owner app needs a server, so GitHub Pages can only show a browser-only demo of it.
 
-1. In `5_Owner_Web_App`: `npm install` (first time), then `npm run build:static`. This writes `dist-static/`. Before that, make sure `public/diner-template.html` is current (see "Keep the owner app's copy of the page in step").
-2. Copy everything in `dist-static/` into `6_Owner_Portal_Demo_GitHub_Pages/` (replace the files).
+1. In `store-app`: `npm install` (first time), then `npm run build:static`. This writes `dist-static/`. Before that, make sure `public/diner-template.html` is current (see "Keep the owner app's copy of the page in step").
+2. Copy everything in `dist-static/` into `sites/portal-demo/` (replace the files).
 3. In that folder: `git add -A`, `git commit`, then push to **both** branches: `git push origin main` and `git push origin main:gh-pages`. GitHub Pages serves the **`gh-pages`** branch for this repo (it switched on automatically when that branch was first pushed).
 4. Live in about a minute: https://nithish-kumar-design.github.io/ScrollMyMenu/ . Repo identity and commit message rules are the same as for the diner page.
 
-Last published: commit `0c4be87` (18 Dec 2026). The demo uses the name "ScrollMyMenu" (set in `5_Owner_Web_App/demo/static-config.js`); the real app still shows "Cravely" until the final name is decided.
+Last published: commit `0c4be87` (18 Dec 2026). The demo uses the name "ScrollMyMenu" (set in `store-app/demo/static-config.js`); the real app still shows "Cravely" until the final name is decided.

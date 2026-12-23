@@ -1,6 +1,6 @@
 # 09. Owner app (onboarding web app)
 
-Code: `5_Owner_Web_App/` (its own README has run instructions, settings and the file map).
+Code: `store-app/` (its own README has run instructions, settings and the file map).
 
 ## The goal (from the conversation)
 
@@ -40,7 +40,7 @@ A working web app in demo mode, with the real providers plugged in through setti
 
 ## Status and next steps
 
-Not yet verified with real keys: Claude (request shape unit-tested only), OpenAI images, Twilio. Real timing and cost per store are unknown until a few real menus are run. See the "Before going live" list in `5_Owner_Web_App/README.md`: real database and cloud storage for photos, https domain and secrets, SMS sender registration (DLT in India), content security policy, retention rules.
+Not yet verified with real keys: Claude (request shape unit-tested only), OpenAI images, Twilio. Real timing and cost per store are unknown until a few real menus are run. See the "Before going live" list in `store-app/README.md`: real database and cloud storage for photos, https domain and secrets, SMS sender registration (DLT in India), content security policy, retention rules.
 
 After that: the logged-in management area (change colours/photos, categories, reorder, hide items, new menu versions), Instagram login, and per-store analytics.
 
@@ -72,7 +72,7 @@ Decision: the download is the approved **square sign** (bright yellow, thin blac
 
 The text "Cravely" is replaced by the `scroll my menu` logo, in its **dark-background colours**: a yellow ring and a yellow "my" box with white lettering (the original logo has a black ring on the yellow sign). It is an inline vector picture drawn from the same outlines as the QR sign (`SMSign.logoSvg()` in `public/sign.js`), so there is one source for the lettering.
 
-Where it appears: the header of every portal screen (landing, mobile number, code, upload, creating, result), and the "Made with" line at the bottom of the customer's My list sheet (inline in `2_Source_Code_Edit_Here/Main.dc.html`; adds about 9 KB to the menu page, which is now about 58 KB). The text names that remain visible were changed to ScrollMyMenu as well: browser tab titles (portal and menu page), the login SMS text and the start-up message. A test checks that no "Cravely" is left in the portal, the menu page template or the SMS text.
+Where it appears: the header of every portal screen (landing, mobile number, code, upload, creating, result), and the "Made with" line at the bottom of the customer's My list sheet (inline in `customer-menu/Main.dc.html`; adds about 9 KB to the menu page, which is now about 58 KB). The text names that remain visible were changed to ScrollMyMenu as well: browser tab titles (portal and menu page), the login SMS text and the start-up message. A test checks that no "Cravely" is left in the portal, the menu page template or the SMS text.
 
 If the logo's lettering ever changes, re-run `tools/make-sign-art.js`, then paste `SMSign.logoSvg()` into the footer of `Main.dc.html` again and rebuild the menu page.
 
@@ -194,8 +194,8 @@ The temporary text-reading test page (`/debug-read`, `lib/debug-read.js`, `debug
 ## Final build and deploy (19 Dec 2026)
 
 - Upload screen tip added: 'For the best results, upload sharp, well-lit photos where every word is easy to read, or a PDF whose text you can select. Blurry, dark or glare-covered photos can make us miss items or prices.'
-- Test page removed. Production safety added: the server refuses to start in production without real SMS or with a non-https BASE_URL; /healthz added; Dockerfile and DEPLOY.md added (5_Owner_Web_App).
-- Published to GitHub Pages: the owner-portal demo (repo ScrollMyMenu, commit aa41f58, main and gh-pages) and the customer menu page (repo hellomenu, commit c5b8868, now showing the ScrollMyMenu name and the new layout). The REAL owner app (login by SMS, real reading, saving menus) is NOT on GitHub Pages; it needs a Node/Docker host with a persistent disk, https, real SMS and the two keys (see 5_Owner_Web_App/DEPLOY.md).
+- Test page removed. Production safety added: the server refuses to start in production without real SMS or with a non-https BASE_URL; /healthz added; Dockerfile and DEPLOY.md added (store-app).
+- Published to GitHub Pages: the owner-portal demo (repo ScrollMyMenu, commit aa41f58, main and gh-pages) and the customer menu page (repo hellomenu, commit c5b8868, now showing the ScrollMyMenu name and the new layout). The REAL owner app (login by SMS, real reading, saving menus) is NOT on GitHub Pages; it needs a Node/Docker host with a persistent disk, https, real SMS and the two keys (see store-app/DEPLOY.md).
 
 ## Clean-up round (19 Dec 2026)
 
@@ -253,7 +253,7 @@ Limits: Google has already read the photo before any of this (the mask protects 
 
 ## Release v1.1 (19 Dec 2026)
 
-Published to GitHub Pages: the owner-portal demo at https://nithish-kumar-design.github.io/ScrollMyMenu/ (repo `ScrollMyMenu`, commit `6066e7f`, git tag `v1.1`, pushed to `main` and `gh-pages`). The label **v1.1** shows at the top right of the landing page only (`public/app.js`, `.ver`); change it there for the next release. The customer menu page (`hellomenu`, commit `c5b8868`) had no changes since its last publish, so it was not republished. The GitHub Pages portal is the browser-only demo (it does not read photos, it says so on its upload screen); the real app with reading is on the local server until it is hosted (see 5_Owner_Web_App/DEPLOY.md).
+Published to GitHub Pages: the owner-portal demo at https://nithish-kumar-design.github.io/ScrollMyMenu/ (repo `ScrollMyMenu`, commit `6066e7f`, git tag `v1.1`, pushed to `main` and `gh-pages`). The label **v1.1** shows at the top right of the landing page only (`public/app.js`, `.ver`); change it there for the next release. The customer menu page (`hellomenu`, commit `c5b8868`) had no changes since its last publish, so it was not republished. The GitHub Pages portal is the browser-only demo (it does not read photos, it says so on its upload screen); the real app with reading is on the local server until it is hosted (see store-app/DEPLOY.md).
 
 ## Preparing for a host (19 Dec 2026)
 Added for hosting: optional `ACCESS_CODE` passcode gate (`lib/gate.js`; customer pages stay public), a signing secret that creates and keeps itself in production, a data folder outside the app folder in production, the public address read from the request when `BASE_URL` is not set, proxy trust on in production, and an upload package (`_deploy/scrollmymenu-v1.1.zip`). Hostinger check: the Single plan cannot add a Node.js app without a paid upgrade, so no deployment was made (see DEPLOY.md). 97 automated tests pass.
