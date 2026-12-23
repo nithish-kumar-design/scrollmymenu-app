@@ -15,3 +15,6 @@ _backup/
 _deploy/
 # these two folders are Git repositories of their own (the published sites)
 sites/
+# made by release-board/build.js
+release-board/release-board.html
+release-board/data.json
