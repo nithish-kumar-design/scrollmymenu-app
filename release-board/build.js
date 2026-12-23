@@ -26,7 +26,8 @@ const prs = lines(git('ls-remote', 'origin', 'refs/pull/*/head')).map((l) => { c
 const [behind, ahead] = (git('rev-list', '--left-right', '--count', 'origin/main...HEAD').trim() || '0\t0').split(/\s+/).map(Number);
 const remote = git('remote', 'get-url', 'origin').trim().replace(/\.git$/, '').replace(/\/\/[^@/]+@/, '//');
 
-const t = spawnSync(process.execPath, ['--test', 'test/'], { cwd: path.join(root, 'store-app'), encoding: 'utf8' });
+const t = spawnSync(process.execPath, ['--test', 'test/'], { cwd: path.join(root, 'store-app'), encoding: 'utf8', timeout: 120000 });
+if (t.error) console.log('Tests did not finish within 2 minutes. Run this again. The board will show them as not passed.');
 const pick = (k) => +((t.stdout || '').match(new RegExp(`^# ${k} (\\d+)`, 'm')) || [0, 0])[1];
 const deploy = path.join(root, '_deploy');
 const packages = fs.existsSync(deploy) ? fs.readdirSync(deploy).filter((f) => /^scrollmymenu-v.*\.zip$/.test(f)).map((f) => ({ name: f, kb: Math.round(fs.statSync(path.join(deploy, f)).size / 1024) })) : [];
