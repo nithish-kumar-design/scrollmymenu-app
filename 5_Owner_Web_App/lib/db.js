@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const config = require('./config');
+const persist = require('./persist');
 
 const FILE = path.join(config.dataDir, 'db.json');
 fs.mkdirSync(config.dataDir, { recursive: true });
@@ -13,6 +14,7 @@ fs.mkdirSync(config.dataDir, { recursive: true });
 // every store). It is set aside under a new name and the last good copy (db.json.bak) is used instead.
 function load() {
   const empty = { owners: {}, stores: {}, pending: {} };
+  if (persist.active()) return { ...empty, ...persist.read('db') };
   for (const f of [FILE, FILE + '.bak']) {
     if (!fs.existsSync(f)) continue;
     try { return { ...empty, ...JSON.parse(fs.readFileSync(f, 'utf8')) }; } catch (e) {
@@ -29,6 +31,7 @@ let lastBackup = 0;
 function flush() {
   clearTimeout(timer);
   timer = null;
+  if (persist.active()) { persist.write('db', data); return; }
   const tmp = FILE + '.tmp';
   fs.writeFileSync(tmp, JSON.stringify(data));
   // keep the previous good file as a backup (at most once a minute), then swap in the new one atomically
@@ -68,6 +71,13 @@ module.exports = {
   },
   putStore(store) { data.stores[store.id] = store; save(); return store; },
   touch() { save(); },
+  storesOfOwner(ownerId) { return Object.values(data.stores).filter((s) => s.ownerId === ownerId); },
+  deleteOwner(ownerId) {
+    Object.values(data.stores).filter((s) => s.ownerId === ownerId).forEach((s) => delete data.stores[s.id]);
+    delete data.owners[ownerId];
+    if (data.pending) delete data.pending[ownerId];
+    flush();
+  },
 
   // The text of the owner's last upload, kept until their menu is created, so "Try again" never needs another upload.
   putPending(ownerId, p) { data.pending = data.pending || {}; data.pending[ownerId] = { ...p, at: Date.now() }; save(); },

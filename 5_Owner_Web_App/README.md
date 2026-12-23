@@ -95,3 +95,10 @@ Run with a settings file: `node --env-file=.env server.js`.
 3. Register an SMS sender and template (in India, DLT) and add the keys.
 4. Add the keys, run a few real menus, check cost per store and timing.
 5. Add a content security policy and monitoring, and decide how long uploaded menu files and unused stores are kept (the uploaded files are currently never saved to disk, only read in memory).
+
+## The owner app (one screen)
+After a menu exists the menu itself is the home screen (`public/studio.js`): tap a price to change it, tap an item for photo,
+labels and availability. **Add item** is at the bottom. **More** holds Offers,
+Ratings, Insights, Shop, Scan a new menu, Plan and Account. The header has **View** (as customers see it) and **QR**. Each thing is in one
+place only. A menu can also be typed from scratch, without a photo.
+The browser-only demo keeps the older simple screens. Going live: see DEPLOY.md.

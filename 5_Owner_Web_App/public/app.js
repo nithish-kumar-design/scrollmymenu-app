@@ -55,10 +55,16 @@
     setTimeout(() => { if (t.isConnected) t.remove(); }, opts.ms || 2400);
   }
   function stopTimers() { clearTimeout(pollTimer); clearInterval(tickTimer); }
-  function show(html, cls) { stopTimers(); root.innerHTML = `<section class="screen ${cls || ''}">${html}</section>`; window.scrollTo(0, 0); }
+  let studio = null;
+  function leaveStudio() { if (studio) { studio.destroy(); studio = null; } root.classList.remove('st-on'); }
+  function show(html, cls) { stopTimers(); leaveStudio(); root.innerHTML = `<section class="screen ${cls || ''}">${html}</section>`; window.scrollTo(0, 0); }
+  // the phone's Back button goes back one step inside the app, instead of leaving it
+  let backFn = null;
+  const setBack = (fn) => { backFn = fn; if (!(history.state && history.state.app)) history.pushState({ app: 1 }, ''); };
+  window.addEventListener('popstate', () => { if (studio || !backFn) return; const f = backFn; backFn = null; f(); });
   const brandBar = (right) => `<div class="top"><div class="brand">${window.SMSign.logoSvg()}</div>${right || ''}</div>`;
   const loggedBar = () => brandBar(`<button class="logout" id="logout" type="button" title="Signed in as ${esc(me.phone || '')}"><span>Log out</span>${ic('logout', 18)}</button>`);
-  function bindLogout() { const b = $('#logout'); if (b) b.onclick = async () => { await api('/api/auth/logout', { method: 'POST', body: {} }); me = { loggedIn: false }; S.items = []; S.sent = []; S.replace = false; S.job = null; S.store = null; landing(); }; }
+  function bindLogout() { const b = $('#logout'); if (b) b.onclick = () => logout(); }
 
   // ---- 1. landing ------------------------------------------------------------------------------
   function landing() {
@@ -66,7 +72,8 @@
       <h1>Your menu, as a reel.<br>Ready in 1 minute.</h1>
       <p>Upload a photo or PDF of your menu. We read it, make the photos, build the menu page and give you a QR code for your tables.</p>
       <ul class="points"><li><b>1</b>Log in with your mobile number</li><li><b>2</b>Upload your menu</li><li><b>3</b>Download your QR code</li></ul>
-      <div class="stack"><button class="btn primary" id="start">Get started</button><small style="text-align:center">No app to install · takes about a minute</small></div>`, 'center');
+      <div class="stack"><button class="btn primary" id="start">Get started</button><small style="text-align:center">No app to install · takes about a minute</small></div>
+      ${STATIC ? '' : '<nav class="legal-foot"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/refunds">Refunds</a><a href="/contact">Contact</a></nav>'}`, 'center');
     $('#start').onclick = phoneScreen;
   }
 
@@ -83,6 +90,7 @@
       <div class="phonebox"><span class="cc" aria-label="India, country code plus 91">${FLAG}<b>+91</b></span><input class="phonein" id="phone" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="98765 43210" enterkeyhint="go" aria-label="10-digit mobile number" value="${esc(Phone.format(S.phone))}"></div>
       <p class="err" id="err">${esc(typeof msg === 'string' ? msg : '')}</p>
       <div class="actionbar"><button class="btn primary" id="send" type="button" disabled>Send code</button></div>`, 'has-bar');
+    setBack(landing);
     const input = $('#phone'), btn = $('#send'), err = (t) => { $('#err').textContent = t || ''; };
     const check = () => { const d = Phone.digits(input.value); btn.disabled = !Phone.valid(d); err(d.length === 10 && !Phone.valid(d) ? 'Mobile numbers in India start with 6, 7, 8 or 9.' : ''); };
     input.addEventListener('input', () => {
@@ -121,6 +129,7 @@
       <div class="row2"><button class="link-btn" id="resend" type="button" disabled>Send a new code</button><button class="link-btn" id="change" type="button">Change number</button></div>
       <div class="actionbar"><button class="btn primary" id="verify" type="button">Continue</button></div>`, 'has-bar');
     const input = $('#otp');
+    setBack(() => phoneScreen());
     // Demo only (no SMS is sent): the code is filled in for the tester, who just taps Continue. Real SMS gives no demoCode.
     if (demoCode) input.value = String(demoCode);
     input.focus();
@@ -170,9 +179,8 @@
     const L = cfg.limits;
     show(`${loggedBar()}
       <h2>${S.replace ? 'Upload a new menu' : 'Upload your menu'}</h2>
-      <p>${S.replace ? 'Your QR code and link stay the same. The new menu replaces the current one, and the current one is kept as a backup. ' : 'A clear photo or a PDF of your menu. '}We read only the words and prices, never the pictures.</p>
+      <p>${S.replace ? 'Your QR code stays the same. Items with the same name keep their photos and labels.' : 'A sharp, well-lit photo or a PDF. We read only the words and prices.'}</p>
       ${S.replace ? '<button class="newmenu" id="cancelnew" type="button" style="margin:-4px 0 12px">Cancel, keep my current menu</button>' : ''}
-      <div class="tip" id="tip"><span class="tip-i">${ico('eye', 20)}</span><p><b>For the best results</b>, upload sharp, well-lit photos where every word is easy to read, or a PDF whose text you can select. Blurry, dark or glare-covered photos can make us miss items or prices.</p></div>
       ${!STATIC && cfg.demo && cfg.demo.extract ? '<p class="small demo-warn"><b>Reading is switched off.</b> This app was started without your keys, so it will make a <b>sample menu</b>, not yours. Close it and start it with <b>start-app.bat</b>.</p>' : ''}
       ${STATIC ? '<p class="small demo-note"><b>Online demo:</b> this demo does not read your photo. It always builds a sample menu so you can try the screens. The real app reads your menu.</p>' : ''}
       <label class="drop" id="drop" for="file"><span class="btn primary dropbtn">${ico('upload')}<span>Browse photo or PDF</span></span><span class="dropnote">or drag and drop it here</span></label>
@@ -182,15 +190,21 @@
       </div>
       <input id="file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple hidden>
       <input id="cam" type="file" accept="image/*" capture="environment" hidden>
-      <p class="small hint" id="hint" style="margin:10px 0 0">Either up to ${L.maxFiles} photos or one PDF (${L.maxPdfMB} MB, ${L.maxPdfPages} pages at most). Photos are shrunk for you. Any language.</p>
+      <p class="small hint" id="hint" style="margin:10px 0 0">Up to ${L.maxFiles} photos, or one PDF. Any language.</p>
       ${opts && opts.canRetry ? `<div class="retry"><p class="small" style="margin:0 0 8px">Your menu text is saved. You do not need to upload again.</p><button class="btn act" id="retry" type="button">${ico('upload', 20)}<span>Try again</span></button></div>` : ''}
+      ${!STATIC && !S.replace ? '<button class="newmenu" id="typeit" type="button">No photo? Type your menu yourself</button>' : ''}
       <ul class="files" id="list"></ul>
       <p class="err" id="err">${esc(typeof msg === 'string' ? msg : '')}</p>
       <div id="prog" hidden style="margin:6px 0 12px"><div class="bar"><i id="pbar"></i></div><small id="ptxt">Uploading…</small></div>
       <div class="actionbar" id="gobar" hidden><button class="btn primary" id="go" type="button" disabled>Create my menu</button></div>`, 'has-bar');
     bindLogout();
-    if ($('#cancelnew')) $('#cancelnew').onclick = () => { S.replace = false; S.items = []; resultScreen(); };
+    const keep = () => { S.replace = false; S.items = []; backFn = null; resultScreen(); };
+    if ($('#cancelnew')) { $('#cancelnew').onclick = keep; setBack(keep); }
     const err = (t) => { $('#err').textContent = t || ''; };
+    if ($('#typeit')) $('#typeit').onclick = async () => {
+      $('#typeit').disabled = true;
+      try { const r = await api('/api/store/blank', { method: 'POST', body: {} }); S.store = r.store; S.job = null; S.items = []; resultScreen(); } catch (e) { $('#typeit').disabled = false; err(e.message); }
+    };
     const items = S.items;
     const rt = $('#retry');
     if (rt) rt.onclick = async () => {
@@ -207,6 +221,7 @@
       $('#pickBtn').className = 'btn rt ' + (items.length ? '' : 'primary');
       $('#pickBtn').innerHTML = items.length ? '<span>Add more</span>' + ico('plus') : '<span>Upload photo or PDF</span>' + ico('upload');
       $('#hint').hidden = !!items.length;
+      if ($('#typeit')) $('#typeit').hidden = !!items.length;
       $('#drop').classList.toggle('has', !!items.length);
     };
     const add = async (list) => {
@@ -325,7 +340,7 @@
       if (r.job.step === 'error') { S.startedAt = 0; S.items = S.sent.map((x) => ({ ...x, status: 'ready' })); S.sent = []; uploadScreen(r.job.error, { canRetry: !!r.job.canRetry }); return; }
       const bar = $('#pbar'), steps = $('#steps');
       if (bar && steps) { bar.style.width = r.job.percent + '%'; steps.innerHTML = stepsHtml(r.job); }
-      if (r.job.storeId && r.store) { S.replace = false; resultScreen(); return; }
+      if (r.job.storeId && r.store) { S.replace = false; S.fresh = true; resultScreen(); return; }
       pollTimer = setTimeout(poll, 900);
     } catch (e) {
       if (e.status === 401) { phoneScreen('Please log in again.'); return; }
@@ -351,7 +366,31 @@
     return n ? `<button class="chk" id="chk" type="button"><span>Please check ${n} ${n === 1 ? 'thing' : 'things'} from your menu</span>${ic('eye', 20)}</button>` : '';
   }
 
+  // The real app: the owner's tabbed app (studio.js). The browser-only demo keeps the simple result screen below.
+  function openStudio() {
+    stopTimers(); leaveStudio(); backFn = null;
+    root.classList.add('st-on');
+    lastSignUrl = '';
+    prepareShareFile(S.store);
+    studio = window.SMStudio.open({
+      store: S.store, job: S.job, fresh: !!S.fresh, phone: me.phone, api, toast, esc,
+      onStore: (store) => { S.store = store; prepareShareFile(store); },
+      drawSign: (box) => { if (box) box.innerHTML = window.SMSign.svgFor(S.store.url); prepareShareFile(S.store); },
+      download: async () => { try { await window.SMSign.download(S.store.url, S.store.name); toast('Your QR sign is downloading'); } catch (e) { toast('We could not make the picture. Please try again.'); } },
+      share: () => shareQr(),
+      onUpload: () => { S.replace = true; S.items = []; S.sent = []; uploadScreen(''); },
+      onLogout: () => logout(),
+      onDeleted: () => { me = { loggedIn: false }; S.items = []; S.sent = []; S.store = null; S.job = null; landing(); toast('Your account and menu are deleted.', { ms: 5000 }); }
+    });
+    S.fresh = false;
+  }
+  async function logout() {
+    try { await api('/api/auth/logout', { method: 'POST', body: {} }); } catch (e) { /* the cookie goes with the next login */ }
+    me = { loggedIn: false }; S.items = []; S.sent = []; S.replace = false; S.job = null; S.store = null; landing();
+  }
+
   function resultScreen() {
+    if (!STATIC && window.SMStudio && S.store && S.store.plan) return openStudio();
     const st = S.store;
     const j = S.job;
     const secs = j && j.elapsedMs ? Math.round(j.elapsedMs / 1000) : 0;
@@ -370,10 +409,6 @@
           <a class="btn act" id="open" href="${esc(menuUrl(st))}" target="_blank" rel="noopener">${ic('external', 22)}<span>Open my menu</span></a>
           <button class="btn act" id="edit" type="button">${ic('edit', 22)}<span>Edit my menu</span></button>
         </div>
-        ${st.plan ? `<div class="pair">
-          <button class="btn act" id="insights" type="button"><span>Insights</span></button>
-          <button class="btn act" id="shopset" type="button"><span>Shop settings</span></button>
-        </div>` : ''}
         <button class="newmenu" id="newmenu" type="button">Upload a new menu</button>
       </div>
       </div>`);
@@ -393,8 +428,6 @@
       S.replace = true; S.items = []; S.sent = []; stopTimers(); uploadScreen('');
     };
     if ($('#chk')) $('#chk').onclick = openEditor;
-    if ($('#insights')) $('#insights').onclick = () => insightsScreen(7);
-    if ($('#shopset')) $('#shopset').onclick = () => shopScreen();
     watchJob();
   }
 
@@ -470,95 +503,6 @@
     const save = async () => { try { await window.SMSign.download(st.url, st.name); toast('Picture saved. Now add it in the app you want.'); } catch (e) { toast('We could not make the picture. Please try again.'); } };
     el.querySelector('#shsPic').onclick = save;
     el.querySelector('[data-app="1"]').onclick = (e) => { e.preventDefault(); save(); };
-  }
-
-  // ---- insights: what customers looked at, saved and searched for ---------------------------------------
-  const backBar = () => brandBar('<button class="logout" id="back" type="button"><span>Back</span></button>');
-  const hourName = (h) => (h % 12 || 12) + (h < 12 ? ' am' : ' pm');
-  const rows = (list, unit) => (list.length ? list.map((x) => `<div class="in-row"><span>${esc(x.name)}</span><b>${x.n}${unit || ''}</b></div>`).join('') : '<p class="small">Nothing yet.</p>');
-
-  function summaryText(st, d) {
-    const part = (label, list) => (list.length ? `\n${label}: ${list.slice(0, 3).map((x) => `${x.name} (${x.n})`).join(', ')}` : '');
-    return `${st.name}: your menu in the last ${d.days} days\nOpened ${d.opens} times` + (d.prevOpens ? ` (${d.prevOpens} the time before)` : '') +
-      part('Most viewed', d.topViewed) + part('Most saved', d.topSaved) + part('Searched but not on your menu', d.notFound);
-  }
-
-  function feedbackHtml(f) {
-    if (!f || f.plan !== 'paid') return '';
-    if (!f.total) return '<div class="card"><h3>Ratings and feedback</h3><p class="small">Nothing yet. Customers rate you from “My list” on your menu.</p></div>';
-    const stars = (n) => '★★★★★'.slice(0, n) + '☆☆☆☆☆'.slice(n);
-    const tallies = Object.entries(f.tallies).map(([q, t]) => `<p class="small">${esc(q)}</p>${Object.entries(t).map(([a, n]) => `<div class="in-row"><span>${esc(a)}</span><b>${n}</b></div>`).join('')}`).join('');
-    const latest = f.latest.map((x) => {
-      const said = x.answers.filter((a) => !['Great', 'Okay', 'Poor', 'Yes', 'No'].includes(a.a)).map((a) => `${a.q} ${a.a}`).concat(x.comment || []).filter(Boolean);
-      return said.length ? `<div class="in-say"><span class="in-st">${x.stars ? stars(x.stars) : ''}</span><p>${said.map(esc).join('<br>')}</p><small>${new Date(x.at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</small></div>` : '';
-    }).join('');
-    const aside = f.notCounted ? `<p class="small">${f.notCounted} more from one connection were set aside and not counted.</p>` : '';
-    return `<div class="card"><h3>Ratings</h3>${f.rated ? `<p class="in-avg"><b>${f.average}</b> <span class="in-st">${stars(Math.round(f.average))}</span><small> from ${f.rated}</small></p>${[5, 4, 3, 2, 1].map((n) => `<div class="in-row"><span>${n} ★</span><b>${f.byStar[n - 1]}</b></div>`).join('')}` : '<p class="small">No stars yet.</p>'}${aside}${tallies}</div>
-      ${latest ? `<div class="card"><h3>What customers wrote</h3>${latest}</div>` : ''}`;
-  }
-
-  async function insightsScreen(days) {
-    show(`${backBar()}<h2>Insights</h2><p>Loading…</p>`);
-    $('#back').onclick = resultScreen;
-    let d, fb = null;
-    try { d = await api(`/api/store/${S.store.id}/insights?days=${days}`); fb = await api(`/api/store/${S.store.id}/feedback`); } catch (e) { toast(e.message); resultScreen(); return; }
-    const tabs = `<div class="pair">${[7, 30].map((n) => `<button class="btn small ${n === d.days ? 'primary' : ''}" type="button" data-days="${n}">Last ${n} days</button>`).join('')}</div>`;
-    const big = `<div class="card in-big"><b>${d.opens}</b><span>times your menu was opened</span></div>`;
-    const body = d.plan !== 'paid'
-      ? `${big}<div class="card"><h3>See what your customers want</h3><p class="small">The paid plan shows your most viewed and saved items, searches that found nothing, and your busy hours.</p></div>`
-      : `${big}
-        <div class="card"><h3>Most viewed</h3>${rows(d.topViewed)}</div>
-        <div class="card"><h3>Most saved</h3>${rows(d.topSaved)}</div>
-        <div class="card"><h3>Searched, not found</h3>${rows(d.notFound, '×')}<p class="small">People looked for these. Should they be on your menu?</p></div>
-        <div class="card"><h3>Busiest hours</h3>${rows(d.busyHours.map((x) => ({ name: hourName(x.hour), n: x.n })), ' × opened')}</div>
-        <div class="card"><h3>Button taps</h3>${rows(Object.entries(d.acts).map(([k, n]) => ({ name: { call: 'Call', whatsapp: 'WhatsApp', directions: 'Directions', review: 'Review', share: 'Item shares', offer: 'Offer opens' }[k] || k, n })))}</div>
-        <button class="btn primary" id="wasum" type="button">${ic('share', 20)}<span>Send this summary on WhatsApp</span></button>`;
-    show(`${backBar()}<h2>Insights</h2>${tabs}<div class="in-list">${body}${feedbackHtml(fb)}</div>`);
-    $('#back').onclick = resultScreen;
-    document.querySelectorAll('[data-days]').forEach((b) => { b.onclick = () => insightsScreen(Number(b.dataset.days)); });
-    if ($('#wasum')) $('#wasum').onclick = () => window.open('https://wa.me/?text=' + encodeURIComponent(summaryText(S.store, d)), '_blank', 'noopener');
-  }
-
-  // ---- shop settings: buttons, offer, logo, plan --------------------------------------------------------
-  function shopScreen() {
-    const st = S.store, x = st.shop || {}, paid = st.plan === 'paid';
-    const local = (n) => (n && n.length === 12 && n.startsWith('91') ? n.slice(2) : n || '');
-    const field = (id, label, value, extra) => `<label class="sh-f"><span>${label}</span><input class="input sm" id="${id}" value="${esc(value)}" ${extra || ''} autocomplete="off" ${paid ? '' : 'disabled'}></label>`;
-    show(`${backBar()}<h2>Shop settings</h2>
-      ${st.canSwitchPlan ? `<div class="card"><p class="small">Testing only: see the menu as a free or a paid store.</p><div class="pair">${['free', 'paid'].map((p) => `<button class="btn small ${st.plan === p ? 'primary' : ''}" type="button" data-plan="${p}">${p === 'free' ? 'Free' : 'Paid'}</button>`).join('')}</div></div>` : ''}
-      ${paid ? '' : '<div class="card"><p>Labels, the Available switch and the settings below are part of the paid plan.</p></div>'}
-      <form id="shopform" class="sh-form">
-        ${field('review', 'Google review link', x.review || '', 'inputmode="url"')}
-        <p class="small">Offers (up to 3). Customers open them from the tag icon on your menu. Leave empty for none.</p>
-        ${[0, 1, 2].map((i) => { const o = (x.offers || (x.offer ? [{ text: x.offer, until: x.offerUntil }] : []))[i] || {}; return field('offer' + i, 'Offer ' + (i + 1), o.text || '', 'maxlength="80"') + field('until' + i, 'Offer ' + (i + 1) + ' ends on (optional)', o.until || '', 'type="date"'); }).join('')}
-        <label class="sh-f"><span>Your logo</span><input type="file" id="logo" accept="image/jpeg,image/png,image/webp" ${paid ? '' : 'disabled'}></label>
-        ${x.logo ? `<img class="sh-logo" src="${esc(x.logo)}" alt="Your logo">` : ''}
-        <label class="ed-off"><input type="checkbox" id="filter" ${x.filter === false ? '' : 'checked'} ${paid ? '' : 'disabled'}><span>Let customers filter by labels</span></label>
-        <label class="ed-off"><input type="checkbox" id="askRating" ${x.askRating === false ? '' : 'checked'} ${paid ? '' : 'disabled'}><span>Let customers rate you (stars and feedback)</span></label>
-        <p class="small">Your questions (up to 3, all optional for customers). Leave a question empty to remove it.</p>
-        ${[0, 1, 2].map((i) => { const q = (x.questions === undefined ? [{ q: 'How was your experience?', a: 'mood' }] : x.questions)[i] || {}; return `<div class="sh-q">${field('q' + i, 'Question ' + (i + 1), q.q || '', 'maxlength="60" placeholder="e.g. How was the service?"')}<select class="input sm" id="qa${i}" aria-label="Question ${i + 1}: how to answer" ${paid ? '' : 'disabled'}>${[['mood', 'Great / Okay / Poor'], ['yesno', 'Yes / No'], ['text', 'Customer types']].map(([v, n]) => `<option value="${v}" ${q.a === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>`; }).join('')}
-        <label class="ed-off"><input type="checkbox" id="autoPopular" ${x.autoPopular === false ? '' : 'checked'} ${paid ? '' : 'disabled'}><span>Mark the most saved items “Popular” by itself</span></label>
-        <label class="ed-off"><input type="checkbox" id="hidePowered" ${x.hidePowered ? 'checked' : ''} ${paid ? '' : 'disabled'}><span>Hide “Made with ScrollMyMenu”</span></label>
-        <p class="err" id="err" role="alert"></p>
-        <button class="btn primary" type="submit" ${paid ? '' : 'disabled'}><span>Save</span></button>
-      </form>`);
-    $('#back').onclick = resultScreen;
-    const save = (body) => api(`/api/store/${st.id}/shop`, { method: 'PUT', body }).then((r) => { S.store = r.store; });
-    document.querySelectorAll('[data-plan]').forEach((b) => { b.onclick = () => save({ plan: b.dataset.plan }).then(shopScreen).catch((e) => toast(e.message)); });
-    $('#shopform').onsubmit = async (ev) => {
-      ev.preventDefault();
-      const body = { hidePowered: $('#hidePowered').checked, filter: $('#filter').checked, autoPopular: $('#autoPopular').checked };
-      body.review = $('#review').value;
-      body.askRating = $('#askRating').checked;
-      body.questions = [0, 1, 2].map((i) => ({ q: $('#q' + i).value, a: $('#qa' + i).value }));
-      body.offers = [0, 1, 2].map((i) => ({ text: $('#offer' + i).value, until: $('#until' + i).value }));
-      try { await save(body); toast('Saved. Refresh your menu page to see it.'); resultScreen(); } catch (e) { $('#err').textContent = e.message; }
-    };
-    $('#logo').onchange = async () => {
-      const f = $('#logo').files[0];
-      if (!f) return;
-      try { const r = await api(`/api/store/${st.id}/logo`, { raw: f }); S.store = r.store; toast('Logo saved'); shopScreen(); } catch (e) { toast(e.message); }
-    };
   }
 
   function openEditor() {

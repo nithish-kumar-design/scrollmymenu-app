@@ -4,16 +4,19 @@
 const fs = require('fs');
 const path = require('path');
 const config = require('./config');
+const persist = require('./persist');
 
 const FILE = path.join(config.dataDir, 'stats.json');
 const KEEP_DAYS = 60;
 let data = {};
-try { data = JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch (e) { try { data = JSON.parse(fs.readFileSync(FILE + '.bak', 'utf8')); } catch (x) { /* start empty */ } }
+if (persist.active()) data = persist.read('stats');
+else try { data = JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch (e) { try { data = JSON.parse(fs.readFileSync(FILE + '.bak', 'utf8')); } catch (x) { /* start empty */ } }
 
 let timer = null;
 function flush() {
   if (!timer) return;
   clearTimeout(timer); timer = null;
+  if (persist.active()) { persist.write('stats', data); return; }
   try {
     fs.mkdirSync(config.dataDir, { recursive: true });
     fs.writeFileSync(FILE + '.tmp', JSON.stringify(data));
@@ -96,4 +99,6 @@ function popular(storeId, { min, days = 30, top = 5 }, now = Date.now()) {
   return new Set(Object.entries(saves).filter(([, n]) => n >= min).sort((a, b) => b[1] - a[1]).slice(0, top).map(([id]) => id));
 }
 
-module.exports = { record, summary, popular, flush };
+const remove = (storeId) => { delete data[storeId]; later(); };
+
+module.exports = { record, summary, popular, remove, flush };

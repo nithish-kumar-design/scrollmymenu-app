@@ -295,3 +295,29 @@ The phone keeps a random code; the server stores only a scrambled form of it and
 - A new menu upload keeps the id, picture, labels and availability of items with the same name (`carryOver` in `lib/menu.js`), so counts and shared links keep working; a renamed item starts fresh. Kept pictures are not regenerated.
 - The diner's saved list stays on their phone for the day.
 - Ratings: at most 5 a day from one connection count towards the average; the rest are kept but set aside, and Insights says how many. Saves towards "Popular": 3 per item a day per connection (held in memory). The connection is a scrambled code that changes daily; the address is not stored. Only phone OTP would stop a determined person.
+
+## Tabbed owner app and launch pieces (24 Dec 2026, local only, not deployed)
+User's choices: tabs with a live preview, phone first, build now and connect accounts later, online subscription (Razorpay).
+- `public/studio.js` + `studio.css`: Menu / Offers / Feedback / Settings tabs; replaces the old result, editor, Insights and
+  Shop screens in the real app (the browser-only demo still uses `editor.js`). "Type your menu yourself" starts an empty menu.
+- Launch: Postgres storage (`lib/persist.js`, `DATABASE_URL`), pictures kept there too, MSG91 SMS, Razorpay subscriptions
+  (`lib/billing.js`, webhook `/webhooks/razorpay`), legal pages (`lib/legal.js`), account deletion, preview mode (`?preview=1`).
+- Not yet tried with real services: MSG91 (its API page could not be read; check with `npm run sms-test`), Razorpay, a hosted
+  database. The legal texts and the refund rule are drafts.
+
+## Owner app redesigned: one screen (24 Dec 2026, local only, replaces the four tabs above)
+User's feedback: crowded, duplicated information, not user friendly; asked for a senior-UX review and fix.
+- The menu is the home screen. A row is picture, name, price. Tap the price to edit it (Enter goes to the next one); tap the
+  row for everything else. Search appears above 9 items.
+- Categories are tabs, as on the customer menu (user's choice, replaces folding sections that made the page long): tap or
+  swipe; a ... line above the list has rename, move left/right, select and delete; "+" after the last tab makes a new
+  category together with its first item (an empty category is not saved).
+- Bottom: **More** and **Add item**. Header: **View** and **QR**. More = Offers, Ratings, Insights, Shop, Plan, Account.
+- Removed duplicates: QR was in 3 places, store name in 2, preview in 3, category chips repeated the headings, a switch on
+  every row.
+- "Scan a menu photo" (new upload) moved into Add. The store is named under More > Shop (a reminder shows while it is
+  "My Store"). The first upload ends on the QR code. Save status shows only when saving fails.
+- Previous version kept in `_backup/studio-v1/`.
+- Add item is only the form (user's choice): paste-a-list removed, "Scan a new menu" moved under More.
+- Usability pass (24 Dec 2026): Back button works on login and new-upload screens; typed plain-number prices get the rupee sign; brief 'Saved' note; prices look tappable; sheets stay above the phone keyboard, close with Esc; mouse hover states; View menu link on the QR sheet; offer end-date note; arrow keys work on the customer menu on a computer.
+- Reorder items: under the "Edit category" button (was three dots); drag by the handle only (user agreed), Done or Back to finish. Prices are rupees only for the India launch (the price box shows a fixed rupee sign).

@@ -344,6 +344,8 @@ CATS.reduce((n, c) => { STARTS.push(n); return n + D.filter((d) => d.cat === c).
 
 // The built-in sample shows the paid extras too, with stand-in buttons that go nowhere.
 const SAMPLE = !STORE.sid;
+// The owner's preview (?preview=1): nothing is counted, saved on the phone or sent, and there is no first-visit hint.
+const PREVIEW = typeof window !== 'undefined' && /[?&]preview=1/.test(window.location.search);
 if (SAMPLE && !(typeof window !== 'undefined' && window.CRAVELY_STORE)) {
   const mark = (i, k, v) => { if (D[i]) D[i][k] = v; };
   // Labels for the illustrated menu; a dish whose name does not settle veg or non-veg gets none.
@@ -361,7 +363,7 @@ const RATE = SHOP.rate || (SAMPLE ? { questions: [{ q: 'How was your experience?
 // This phone's rating today (kept only on the phone, with a random code so a change replaces the old rating).
 const RATE_KEY = 'smm_rate_' + (STORE.sid || 'sample');
 const rateDay = () => new Date().toDateString();
-const myRating = () => { try { const r = JSON.parse(window.localStorage.getItem(RATE_KEY)); return r && r.day === rateDay() ? r : null; } catch (e) { return null; } };
+const myRating = () => { if (PREVIEW) return null; try { const r = JSON.parse(window.localStorage.getItem(RATE_KEY)); return r && r.day === rateDay() ? r : null; } catch (e) { return null; } };
 const phoneCode = () => {
   try {
     let c = window.localStorage.getItem('smm_pid');
@@ -385,7 +387,7 @@ const sendCounts = () => {
   try { if (!(navigator.sendBeacon && navigator.sendBeacon(url, body))) fetch(url, { method: 'POST', body, keepalive: true }).catch(() => {}); } catch (e) { /* counting never disturbs the menu */ }
 };
 const track = (e, once) => {
-  if (SAMPLE || (once && counted[once])) return;
+  if (SAMPLE || PREVIEW || (once && counted[once])) return;
   if (once) counted[once] = 1;
   queue.push(e);
   if (!flushT) flushT = setTimeout(sendCounts, 4000);
@@ -426,6 +428,7 @@ const noun = (n) => (n === 1 ? 'item' : 'items');
 const LIST_KEY = 'smm_list_' + (STORE.sid || 'sample');
 const listName = (d) => d.key || d.name;
 const loadList = () => {
+  if (PREVIEW) return {};
   try {
     const v = JSON.parse(window.localStorage.getItem(LIST_KEY));
     if (!v || v.day !== new Date().toDateString()) return {};
@@ -437,7 +440,7 @@ const loadList = () => {
 let listSaved = null;
 const saveList = (wish) => {
   const text = JSON.stringify(ALL.filter((d) => wish[d.id]).map(listName));
-  if (text === listSaved) return;
+  if (PREVIEW || text === listSaved) return;
   listSaved = text;
   try { window.localStorage.setItem(LIST_KEY, JSON.stringify({ day: new Date().toDateString(), items: JSON.parse(text) })); } catch (e) { /* storage blocked */ }
 };
@@ -688,7 +691,7 @@ class Component extends DCLogic {
       e.preventDefault();
       texts.forEach((t) => { if (t.value.trim()) answers[t.dataset.n] = t.value.trim(); });
       const given = { stars, comment: comment.value.trim(), answers: Object.keys(answers).map((n) => ({ q: RATE.questions[n].q, a: answers[n] })) };
-      if (!SAMPLE) {
+      if (!SAMPLE && !PREVIEW) {
         send.disabled = true;
         let ok = false;
         try { ok = (await fetch(win.location.pathname.replace(/\/+$/, '') + '/f', { method: 'POST', body: JSON.stringify({ ...given, pid: phoneCode() }), keepalive: true })).ok; } catch (err) { /* offline */ }
@@ -699,7 +702,7 @@ class Component extends DCLogic {
         }
       }
       const kept = { ...given, day: rateDay() };
-      try { win.localStorage.setItem(RATE_KEY, JSON.stringify(kept)); } catch (err) { /* storage blocked */ }
+      try { if (!PREVIEW) win.localStorage.setItem(RATE_KEY, JSON.stringify(kept)); } catch (err) { /* storage blocked */ }
       this.setState({ rated: kept });
       form.textContent = '';
       const thanks = el('h2', '', 'Thank you!');
@@ -923,6 +926,8 @@ class Component extends DCLogic {
     this.initTracking(el, on);
     this.initNavigation(el, win, on);
     this.initEntrance(el, doc, on, timers);
+    // the owner trying the rating form from their app
+    if (PREVIEW && /[?&]rate=1/.test(win.location.search)) timers.push(setTimeout(() => this.openRate(), 300));
     // a shared link opens on its item
     const wanted = new URLSearchParams(win.location.search).get('item');
     const item = wanted && ALL.find((d) => (d.key || d.id) === wanted);
@@ -931,6 +936,7 @@ class Component extends DCLogic {
 
   // First-visit gesture hint. Only a real swipe, wheel turn or key press ends it (phones touch the page at once).
   initHint(el, doc, on, timers) {
+    if (PREVIEW) return;
     let visits = 0, forced = false;
     try { visits = parseInt(window.localStorage.getItem('cravely_hint_v2') || '0', 10) || 0; forced = /[?&]hint=1/.test(window.location.search); } catch (e) { /* storage blocked */ }
     if (visits >= 3 && !forced) return;
@@ -1101,6 +1107,23 @@ class Component extends DCLogic {
       else if (ev.key === 'ArrowLeft' && atLeft()) go(-1, 'x');
       else if ((ev.key === 'ArrowDown' || ev.key === 'PageDown') && atEnd(p)) go(1);
       else if ((ev.key === 'ArrowUp' || ev.key === 'PageUp') && atStart(p)) go(-1);
+    });
+
+    // On a computer the arrow keys work straight away, without first clicking the menu. Not while something is open on top.
+    const doc = el.ownerDocument;
+    on(doc, 'keydown', (ev) => {
+      if (el.contains(ev.target) || this.state.sheet || /^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName || '')) return;
+      const dy = ev.key === 'ArrowDown' || ev.key === 'PageDown' ? 1 : ev.key === 'ArrowUp' || ev.key === 'PageUp' ? -1 : 0;
+      const dx = ev.key === 'ArrowRight' ? 1 : ev.key === 'ArrowLeft' ? -1 : 0;
+      const p = activePanel();
+      const r = el.getBoundingClientRect();
+      const top = doc.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      if (!p || (!dy && !dx) || !el.contains(top)) return;
+      ev.preventDefault();
+      if (dx) { go(dx, 'x'); return; }
+      if (dy > 0 ? atEnd(p) : atStart(p)) { go(dy); return; }
+      const h = p.clientHeight || 1;
+      p.scrollTo({ top: (Math.round(p.scrollTop / h) + dy) * h, behavior: 'smooth' });
     });
 
     // Rotation or a resized window: keep the same item in view.

@@ -5,11 +5,12 @@ const fs = require('fs');
 const path = require('path');
 const config = require('./config');
 const db = require('./db');
+const media = require('./media');
 const { extractMenu, organiseReps } = require('./extract');
 const { carryOver } = require('./menu');
 const { makeItemImage } = require('./images');
 
-const MEDIA_DIR = path.join(config.dataDir, 'media');
+const MEDIA_DIR = media.DIR;
 const jobs = new Map();
 let running = 0;
 
@@ -86,7 +87,6 @@ async function run(job, owner, files, opts) {
     store.categories.forEach((c) => c.items.forEach((it) => { if (!it.image && queue.length < config.limits.maxImages) queue.push({ it, category: c.name }); })); // kept pictures are never made again
     job.imagesTotal = queue.length;
     set(job, 'images', 'Making photos for your items…', 55);
-    fs.mkdirSync(path.join(MEDIA_DIR, store.id), { recursive: true });
 
     let next = 0;
     const worker = async () => {
@@ -94,7 +94,7 @@ async function run(job, owner, files, opts) {
         const { it, category } = queue[next++];
         try {
           const { jpeg, color } = await makeItemImage({ title: it.title, subtext: it.subtext, category, businessType: store.businessType });
-          await fs.promises.writeFile(path.join(MEDIA_DIR, store.id, it.id + '.jpg'), jpeg);
+          await media.save(store.id + '/' + it.id + '.jpg', jpeg);
           // The owner may be editing meanwhile: look the item up again, and never replace a picture they added.
           const live = db.store(store.id);
           const target = live && live.categories.flatMap((c) => c.items).find((x) => x.id === it.id);

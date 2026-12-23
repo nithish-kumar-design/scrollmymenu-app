@@ -47,9 +47,10 @@ async function requestOtp(phone, ip) {
   if (!allow('otp-phone:' + phone, 5, 3600000)) return { error: 'too_many', message: 'Too many codes sent to this number. Please try again in an hour.' };
   const prev = otps.get(phone);
   if (prev && Date.now() - prev.sentAt < RESEND_AFTER_MS) return { error: 'wait', message: 'Please wait a few seconds before asking for another code.' };
+  if (!allow('otp-all', config.sms.perDay, 86400000)) return { error: 'too_many', message: 'We cannot send more codes right now. Please try again later.' };
   const code = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
   otps.set(phone, { hash: hmac(phone + ':' + code), expires: Date.now() + OTP_TTL_MS, tries: 0, sentAt: Date.now() });
-  await sendSms(phone, `${code} is your ScrollMyMenu code. It works for 5 minutes. Do not share it.`);
+  await sendSms(phone, `${code} is your ScrollMyMenu code. It works for 5 minutes. Do not share it.`, code);
   // In demo mode the code is returned so the flow can be tried without an SMS service (in production only behind the ACCESS_CODE passcode).
   return { ok: true, demoCode: config.sms.provider === 'demo' && (!config.production || config.accessCode) ? code : undefined };
 }

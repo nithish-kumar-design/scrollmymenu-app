@@ -1,48 +1,49 @@
 # Putting the owner app online
 
-The owner app is a Node server (login, uploads, reading menus, the menu pages the QR codes open). GitHub Pages cannot run it; it needs a host that runs Node or Docker with a **persistent disk** (menus and photos are saved on disk) and **https**.
+One Node server: login, menu reading, the owner app, and the menu pages the QR codes open. It needs **https**, and either a
+**database** (recommended) or a disk that is never wiped. Run **one copy** of it (menus are held in memory).
 
-## What you need
-1. A host that runs Docker or Node 22 with a small persistent disk (for example Render, Railway, Fly.io, or any VPS). Mount the disk at `/data` (or set `DATA_DIR`).
-2. A domain with https (for example `scrollmymenu.com`). The QR codes point to it, and phone sharing only works on https.
-3. An SMS provider for the login code (Twilio is built in; India needs DLT registration for the sender and template).
-4. The two API keys: Google Cloud Vision (reads photos) and Anthropic (Claude Haiku 5.5 organises the text).
+## Go-live checklist (real stores)
+| # | Do this | Settings |
+|---|---|---|
+| 1 | Domain with https | `BASE_URL=https://your-domain`, `NODE_ENV=production`, `TRUST_PROXY=1` |
+| 2 | Database: create a free Postgres (Neon or Supabase, Mumbai region if offered) | `DATABASE_URL` |
+| 3 | Real SMS: MSG91 (or Twilio) with DLT sender and template approved | `MSG91_AUTH_KEY`, `MSG91_TEMPLATE_ID` then `npm run sms-test -- 98XXXXXXXX` |
+| 4 | Menu reading | `GOOGLE_VISION_API_KEY`, `ANTHROPIC_API_KEY` (set spend limits on both) |
+| 5 | Razorpay: finish business verification, make a monthly and a yearly Plan, add the webhook | `RAZORPAY_*`, `PRICE_MONTHLY`, `PRICE_YEARLY` |
+| 6 | Business details, then read the legal pages and have them checked | `BUSINESS_NAME`, `BUSINESS_ADDRESS`, `SUPPORT_EMAIL`, `SUPPORT_PHONE` |
+| 7 | **Remove the test settings** | no `ACCESS_CODE`, no `TEST_MODE`, no `ALLOW_DEMO_SMS`, no `POPULAR_MIN` |
+| 8 | Uptime monitor on `GET /healthz` (503 means the database is not answering) | |
 
-## Settings (environment variables)
-| Name | Value |
-|---|---|
-| `NODE_ENV` | `production` |
-| `BASE_URL` | `https://your-domain` (must be https) |
-| `SESSION_SECRET` | a long random string (`openssl rand -hex 32`) |
-| `TRUST_PROXY` | `1` when behind the host's proxy |
-| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM` | your SMS sender |
-| `GOOGLE_VISION_API_KEY` | key restricted to the Cloud Vision API (and to the server's IP once it is fixed) |
-| `ANTHROPIC_API_KEY` | key with a monthly spend limit set in the Anthropic Console |
-| `OPENAI_API_KEY` | optional: generated item photos (without it, simple drawn pictures are used) |
+The app refuses to start in production without real SMS (unless a passcode is set), and if `DATABASE_URL` is set but the
+database cannot be reached it stops rather than start empty. On the first start with a new database, the data already in the
+data folder is copied into it.
 
-The app **refuses to start in production** if real SMS is not set up (the demo login shows the code on screen) or if `BASE_URL` is not https.
+**Razorpay webhook:** `https://your-domain/webhooks/razorpay`, events `subscription.*`, with the same secret as
+`RAZORPAY_WEBHOOK_SECRET`. Try a payment in Razorpay **test mode** first.
 
-## Run with Docker
+**Give a store the paid plan by hand** (a pilot, a refund, a friend): set `ADMIN_CODE`, then
 ```
-docker build -t scrollmymenu .
-docker run -p 3000:3000 -v scrollmymenu-data:/data --env-file .env.production scrollmymenu
+curl -X POST https://your-domain/api/admin/plan -H "x-admin-code: YOUR_CODE" -H "Content-Type: application/json" -d '{"storeId":"abc12345","plan":"paid"}'
 ```
-Health check: `GET /healthz`.
+The store id is the end of its menu link (`/m/abc12345`). A live subscription always counts as paid.
 
-## After it is live
-- Open the site on a phone, log in with a real number, upload a menu, check the QR, Share (the phone's own share sheet) and Edit.
-- Back up the `/data` folder (it holds `db.json`, its `.bak`, and the photos).
-- Set a Google Cloud budget alert and the Anthropic spend limit.
-- Restrict the Google key to the server's IP address.
+## Private test on a public address
+Set `ACCESS_CODE`. Nobody can reach the app without it (menu pages, their photos, the legal pages and `/healthz` stay public),
+the login code is shown on screen, every login starts clean and every store is paid. Never use these for real stores.
 
-## Private test on a public address (no real SMS yet)
-Set `ACCESS_CODE` to a passcode you choose. Then nobody can reach the app, its files or its API without entering it (the customer menu pages `/m/...`, their photos and `/healthz` stay public, because QR codes open them), and the on-screen login code is allowed in production. Give the passcode only to people you trust: anyone who has it can use your Google and Anthropic credit (each owner is limited to 10 uploads a day).
+## Running it
+```
+npm install && npm start                      # the entry file is start.js
+docker build -t scrollmymenu . && docker run -p 3000:3000 -v scrollmymenu-data:/data --env-file .env.production scrollmymenu
+```
 
-## What a host start needs (v1.1)
-Only these settings: `NODE_ENV=production`, `GOOGLE_VISION_API_KEY`, `ANTHROPIC_API_KEY`, and either real SMS (`TWILIO_*`) or `ACCESS_CODE`. The rest is automatic: the signing secret is made once and kept in the data folder, the public address is taken from each request unless `BASE_URL` is set, `TRUST_PROXY` is on in production, and the data folder defaults to `~/scrollmymenu-data` (outside the app folder, so a new deployment never erases menus; override with `DATA_DIR`). Upload package: `D:\reel based menu startup\_deploy\scrollmymenu-v1.1.zip` (no secrets inside).
+## Hostinger (current test copy)
+Node.js web app on pulpyfi.com (Single plan, Express, Node 20, entry file `start.js`, build command **None**). Update: hPanel >
+Websites > Reupload on the app card > Upload new files > Save and redeploy. The upload zip must not contain `.env`,
+`node_modules`, `data` or the `build:static` script. Keys and passcodes are typed into hPanel by the owner. The app restarted
+often there on 19 Dec 2026; use a database, and watch the runtime logs, before putting real stores on it.
 
-## Hostinger (checked 19 Dec 2026)
-The account has a **Single Web Hosting** plan whose one website slot is used by pulpyfi.com. Adding a Node.js web app asked for an upgrade to Premium Web Hosting (about 9,906 rupees for 48 months, or 249 rupees a month on a 12-month term), so nothing was deployed and nothing was bought. Before paying, confirm in Hostinger that the plan includes Node.js web apps. The existing pulpyfi.com site must not be used as a deploy target: a deploy overwrites the whole target website. pulpyfi.com's DNS is not at Hostinger (the page offers a domain transfer), so a subdomain such as menu.pulpyfi.com needs a DNS record added where the domain is registered; Hostinger's free temporary address works without that.
-
-## Live on Hostinger (19 Dec 2026)
-Deployed as a Node.js web app on pulpyfi.com (Single plan, Express, Node 20, entry file `start.js`, build command None). Settings: NODE_ENV, GOOGLE_VISION_API_KEY, ANTHROPIC_API_KEY, ACCESS_CODE (typed by the owner in hPanel). The old PHP site was backed up first (`_backup/pulpyfi-site-backup-2026-12-19.zip`) and deleted, including its DNS zone. To update: hPanel > Websites > Reupload on the app card > Upload new files > Save and redeploy. Hostinger loads the entry file, so it must call listen() itself: that is why `start.js` exists (server.js only listens when run directly). The zip has no `build:static` script (demo only). Checked: https://www.pulpyfi.com/healthz returns ok, the home page shows the passcode screen.
+## Backups
+With a database, use the provider's backups (check how long they are kept). Without one, copy the whole data folder
+(`db.json`, `stats.json`, `feedback.json`, `session.secret`, `media/`) somewhere else every day.

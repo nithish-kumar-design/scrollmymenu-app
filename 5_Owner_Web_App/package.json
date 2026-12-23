@@ -5,10 +5,11 @@
   "description": "Cravely owner onboarding: login, upload a menu, get a reel menu and a QR code in about a minute",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js",
+    "start": "node start.js",
     "test": "node --test test/",
     "build:static": "node build-static.js",
-    "eval": "node --env-file=.env tools/eval-menus.js"
+    "eval": "node --env-file=.env tools/eval-menus.js",
+    "sms-test": "node --env-file=.env tools/test-sms.js"
   },
   "engines": {
     "node": ">=20"
@@ -17,9 +18,11 @@
     "express": "^4.19.2",
     "multer": "^2.5.0",
     "pdfjs-dist": "^4.10.38",
+    "pg": "^8.23.1",
     "sharp": "^0.35.6"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
     "fflate": "^0.8.4",
     "jsqr": "^1.4.0",
     "qrcode-generator": "^2.0.4"

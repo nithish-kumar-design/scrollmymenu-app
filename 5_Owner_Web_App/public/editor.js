@@ -69,27 +69,12 @@
           '<input class="input sm" data-f="price" value="' + esc(it.price) + '" placeholder="Price, e.g. ₹250 or From $9" maxlength="40" enterkeyhint="next" autocomplete="off" aria-label="Price">' +
         '</div>' +
         '<input class="input sm ed-sub" data-f="subtext" value="' + esc(it.subtext) + '" placeholder="Short description (optional)" maxlength="140" enterkeyhint="done" autocomplete="off" aria-label="Description">' +
-        (ctx.store.plan === 'paid' ? '<div class="ed-paid">' +
-          '<label class="ed-avail"><input type="checkbox" data-f="avail"' + (it.off ? '' : ' checked') + '><i aria-hidden="true"></i><span>' + (it.off ? 'Not available' : 'Available') + '</span></label>' +
-          '<div class="ed-labels">' + labelPick(it, 'type', 'Label 1') + labelPick(it, 'label', 'Label 2') + '</div></div>' : '') +
         '<div class="ed-tools"><span class="ed-hint" data-hint>' + esc(hintFor(it)) + '</span>' +
           '<button type="button" class="ico sm" data-act="itUp" aria-label="Move item up">' + icon('up', 16) + '</button>' +
           '<button type="button" class="ico sm" data-act="itDown" aria-label="Move item down">' + icon('down', 16) + '</button>' +
           '<button type="button" class="ico sm" data-act="itMove" aria-label="Move to another category" title="Move to another category">' + icon('move', 16) + '</button>' +
           '<button type="button" class="ico sm danger" data-act="itDel" aria-label="Remove item">' + icon('trash', 16) + '</button>' +
         '</div>' +
-      '</div>';
-    }
-    var OWN = '__own';
-    function labelList() { return (ctx.store.labels || []); }
-    // A list of ready words; "Own word" opens a small box for up to 12 letters.
-    function labelPick(it, key, name) {
-      var value = it[key] || '', own = !!(it.own && it.own[key]) || (!!value && labelList().indexOf(value) < 0);
-      return '<div class="ed-lp"><select class="ed-label" data-f="' + key + '" aria-label="' + name + '">' +
-        '<option value="">' + name + ': none</option>' +
-        labelList().map(function (v) { return '<option value="' + esc(v) + '"' + (!own && value === v ? ' selected' : '') + '>' + esc(v) + '</option>'; }).join('') +
-        '<option value="' + OWN + '"' + (own ? ' selected' : '') + '>Own word…</option></select>' +
-        (own ? '<input class="input sm ed-own" data-f="' + key + 'Own" value="' + esc(value) + '" maxlength="12" placeholder="Up to 12 letters" autocomplete="off" aria-label="' + name + ', your own word">' : '') +
       '</div>';
     }
     function dupName(c) { var n = c.name.trim().toLowerCase(); return !!n && model.cats.some(function (o) { return o !== c && o.name.trim().toLowerCase() === n; }); }
@@ -368,17 +353,7 @@
         refreshChips();
       } else {
         var it = findItem(c, el.closest('[data-i]').dataset.i);
-        if (f === 'avail') {
-          it.off = !el.checked;
-          el.parentNode.querySelector('span').textContent = it.off ? 'Not available' : 'Available';
-        } else if (f === 'type' || f === 'label') {
-          it.own = it.own || {};
-          it.own[f] = el.value === OWN;
-          it[f] = el.value === OWN ? '' : el.value;
-          replaceItem(c, it);
-          if (el.value === OWN) { var box = $('[data-i="' + it.key + '"] [data-f=' + f + 'Own]'); if (box) box.focus(); }
-        } else if (f === 'typeOwn' || f === 'labelOwn') it[f.slice(0, -3)] = el.value;
-        else it[f] = el.value;
+        it[f] = el.value;
         var hint = el.closest('.ed-item').querySelector('[data-hint]');
         if (hint) hint.textContent = hintFor(it);
       }

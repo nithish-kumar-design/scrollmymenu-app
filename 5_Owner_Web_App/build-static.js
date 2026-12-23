@@ -18,6 +18,8 @@ const ICON = '<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=\'http://ww
 // 1. the portal
 let index = read('public/index.html');
 index = must(index, '<title>ScrollMyMenu: your menu as a reel, in one minute</title>', '<title>ScrollMyMenu: your menu as a reel, in one minute</title>' + ICON);
+// the tabbed owner app needs the server, so the demo leaves it out
+for (const tag of ['<link rel="stylesheet" href="studio.css">', '<script src="studio.js"></script>']) index = must(index, tag, '');
 index = must(index, '<script src="app.js"></script>', ['static-config.js', 'fflate.js', 'demo-shared.js', 'menu-logic.js', 'mock-api.js', 'app.js'].map((f) => `<script src="${f}"></script>`).join('\n'));
 put('index.html', index);
 copy('public/app.css', 'app.css');

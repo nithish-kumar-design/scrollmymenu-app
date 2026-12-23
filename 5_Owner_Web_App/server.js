@@ -1,4 +1,6 @@
 'use strict';
+// `node server.js` starts exactly as the host does (start.js): the database is opened before anything reads data.
+if (require.main === module) { require('./start'); return; }
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
@@ -8,11 +10,15 @@ const config = require('./lib/config');
 const db = require('./lib/db');
 const auth = require('./lib/auth');
 const jobs = require('./lib/jobs');
-const { cleanMenu, ID_RE } = require('./lib/menu');
+const { cleanMenu, ID_RE, clip } = require('./lib/menu');
 const { processUpload } = require('./lib/images');
 const shop = require('./lib/shop');
 const stats = require('./lib/stats');
 const feedback = require('./lib/feedback');
+const billing = require('./lib/billing');
+const legal = require('./lib/legal');
+const media = require('./lib/media');
+const persist = require('./lib/persist');
 
 const PUBLIC = path.join(__dirname, 'public');
 const STORE_ID_RE = /^[a-z0-9]{6,12}$/;
@@ -55,7 +61,15 @@ const publicStore = (s) => {
 
 // the public address: fixed by BASE_URL, or taken from the request when the host assigns the address
 const baseOf = (req) => (config.baseUrlFixed || !req ? config.baseUrl : `${req.protocol}://${req.get('host')}`);
-const ownerStore = (s, req) => ({ id: s.id, name: s.name, demo: !!s.demo, url: `${baseOf(req)}/m/${s.id}`, categories: s.categories, review: s.review || null, updatedAt: s.updatedAt, plan: shop.planOf(s), canSwitchPlan: shop.testing(), shop: s.shop || {}, labels: shop.LABELS });
+const billingOf = (s) => {
+  const sub = s.sub || null;
+  return {
+    enabled: billing.enabled(), periods: billing.periods(), priceMonthly: config.billing.priceMonthly, priceYearly: config.billing.priceYearly,
+    status: sub ? sub.status : '', period: sub ? sub.period : '', active: billing.isActive(sub), paidThrough: sub ? sub.paidThrough : 0,
+    cancelAtEnd: !!(sub && sub.cancelAtEnd), payUrl: sub && sub.status === 'created' ? sub.url : ''
+  };
+};
+const ownerStore = (s, req) => ({ id: s.id, name: s.name, demo: !!s.demo, url: `${baseOf(req)}/m/${s.id}`, categories: s.categories, review: s.review || null, updatedAt: s.updatedAt, plan: shop.planOf(s), canSwitchPlan: shop.testing(), shop: s.shop || {}, labels: shop.LABELS, billing: billingOf(s) });
 
 // The owner's current menu. A sample menu made in demo mode is not a real menu: once real reading is switched on it is ignored,
 // so the owner starts at the upload screen instead of landing on a sample QR.
@@ -75,13 +89,32 @@ function createApp() {
     res.set({ 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'X-Frame-Options': 'SAMEORIGIN' });
     next();
   });
+  if (config.production) app.use((req, res, next) => { res.set('Strict-Transport-Security', 'max-age=15552000'); next(); });
+
+  // Public, even during a private test: the legal pages (Razorpay checks them) and Razorpay's signed notices.
+  app.get(legal.kinds.map((k) => '/' + k), (req, res) => res.type('html').send(legal.page(req.path.slice(1))));
+  app.post('/webhooks/razorpay', express.raw({ type: () => true, limit: '64kb' }), (req, res) => {
+    if (!billing.verifyWebhook(req.body, req.get('x-razorpay-signature'))) return res.status(400).json({ error: 'signature' });
+    let ev = null;
+    try { ev = JSON.parse(req.body.toString('utf8')); } catch (e) { return res.status(400).json({ error: 'bad_json' }); }
+    const entity = ev && ev.payload && ev.payload.subscription && ev.payload.subscription.entity;
+    const s = entity && entity.notes && entity.notes.storeId && db.store(String(entity.notes.storeId));
+    // a notice about another (old or unused) subscription only counts when that one is the one now paying
+    if (s && (!s.sub || s.sub.id === entity.id || (entity.status === 'active' && s.sub.status !== 'active'))) {
+      s.sub = billing.apply(s.sub, entity, (Number(ev.created_at) || Math.floor(Date.now() / 1000)) * 1000);
+      db.touch();
+    } else if (s && entity.status === 'active') console.warn(`store ${s.id} has a second active subscription ${entity.id}: check it in Razorpay`);
+    res.json({ ok: true });
+  });
+
   require('./lib/gate')(app); // private-test passcode (only when ACCESS_CODE is set)
   app.use(express.json({ limit: '200kb' }));
 
   const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: Math.max(config.limits.maxPdfBytes, config.limits.maxImageBytes), files: config.limits.maxFiles } });
   const mb = (n) => Math.round((n / 1048576) * 10) / 10;
 
-  app.get('/healthz', (req, res) => res.json({ ok: true })); // for the hosting service's health check
+  // for the hosting service's health check and your uptime monitor
+  app.get('/healthz', async (req, res) => { const ok = await persist.healthy(); res.status(ok ? 200 : 503).json({ ok }); });
 
   // ---- public config -------------------------------------------------------------------------
   app.get('/api/config', (req, res) => res.json({
@@ -196,7 +229,7 @@ function createApp() {
     s.categories = r.categories;
     s.updatedAt = Date.now();
     db.touch();
-    r.removedIds.forEach((id) => fs.promises.rm(path.join(jobs.MEDIA_DIR, s.id, id + '.jpg'), { force: true }).catch(() => {}));
+    r.removedIds.forEach((id) => media.remove(s.id + '/' + id + '.jpg').catch(() => {}));
     res.json({ store: ownerStore(s, req) });
   });
 
@@ -225,8 +258,7 @@ function createApp() {
     if (!Buffer.isBuffer(buf) || !['image/jpeg', 'image/png', 'image/webp'].includes(sniff(buf))) return res.status(415).json({ error: 'type', message: 'Please choose a JPG, PNG or WebP picture.' });
     let out;
     try { out = await processUpload(buf); } catch (e) { return res.status(422).json({ error: 'unreadable', message: 'We could not read that picture. Please try another one.' }); }
-    fs.mkdirSync(path.join(jobs.MEDIA_DIR, s.id), { recursive: true });
-    await fs.promises.writeFile(path.join(jobs.MEDIA_DIR, s.id, it.id + '.jpg'), out.jpeg);
+    await media.save(s.id + '/' + it.id + '.jpg', out.jpeg);
     it.image = `/media/${s.id}/${it.id}.jpg?v=${Date.now().toString(36)}`;
     it.color = out.color;
     it.userImage = true;
@@ -241,10 +273,95 @@ function createApp() {
     const it = ID_RE.test(req.params.itemId) && findItem(s, req.params.itemId);
     if (!it) return res.status(404).json({ error: 'not_found' });
     it.image = ''; it.color = ''; delete it.userImage;
-    await fs.promises.rm(path.join(jobs.MEDIA_DIR, s.id, it.id + '.jpg'), { force: true });
+    await media.remove(s.id + '/' + it.id + '.jpg');
     s.updatedAt = Date.now();
     db.touch();
     res.json({ ok: true });
+  });
+
+  // "I will type my menu myself": an empty menu, with its QR code, to fill in.
+  app.post('/api/store/blank', auth.requireAuth, (req, res) => {
+    let s = currentStore(req.owner.id);
+    if (!s) {
+      s = { id: db.newId(8), ownerId: req.owner.id, name: clip(req.body && req.body.name, 60) || 'My Store', businessType: '', demo: false, createdAt: Date.now(), updatedAt: Date.now(), review: null, categories: [] };
+      db.putStore(s);
+      db.clearPending(req.owner.id);
+    }
+    res.json({ store: ownerStore(s, req) });
+  });
+
+  app.delete('/api/store/:id/logo', auth.requireAuth, async (req, res) => {
+    const s = mine(req, res);
+    if (!s) return;
+    if (s.shop) delete s.shop.logo;
+    await media.remove(s.id + '/logo.jpg');
+    db.touch();
+    res.json({ store: ownerStore(s, req) });
+  });
+
+  // ---- the subscription ------------------------------------------------------------------------
+  const billingReady = (req, res) => {
+    if (!billing.enabled()) { res.status(503).json({ error: 'billing_off', message: 'Online payment is not switched on yet.' }); return false; }
+    if (!auth.allow('bill:' + req.owner.id, 30, 3600000)) { res.status(429).json({ error: 'too_many', message: 'Please wait a little and try again.' }); return false; }
+    return true;
+  };
+  const providerFailed = (res, e) => { console.error('billing:', e.message); res.status(502).json({ error: 'billing', message: 'The payment service did not answer. Please try again.' }); };
+
+  app.post('/api/store/:id/subscribe', auth.requireAuth, async (req, res) => {
+    const s = mine(req, res);
+    if (!s || !billingReady(req, res)) return;
+    const period = req.body && req.body.period === 'yearly' ? 'yearly' : 'monthly';
+    if (!billing.periods().includes(period)) return res.status(400).json({ error: 'period', message: 'That plan is not offered.' });
+    if (s.sub && s.sub.status === 'active' && !s.sub.cancelAtEnd && billing.isActive(s.sub)) return res.status(409).json({ error: 'already', message: 'You already have an active subscription.' });
+    if (s.sub && s.sub.status === 'created' && s.sub.period === period && s.sub.url) return res.json({ url: s.sub.url, store: ownerStore(s, req) }); // do not make a second one
+    try {
+      const entity = await billing.create(s.id, period);
+      s.sub = { ...billing.apply(s.sub, entity, Date.now()), period };
+      db.touch();
+      res.json({ url: entity.short_url, store: ownerStore(s, req) });
+    } catch (e) { providerFailed(res, e); }
+  });
+
+  app.post('/api/store/:id/subscription/refresh', auth.requireAuth, async (req, res) => {
+    const s = mine(req, res);
+    if (!s) return;
+    if (!s.sub || !billing.enabled()) return res.json({ store: ownerStore(s, req) });
+    if (!billingReady(req, res)) return;
+    try {
+      const entity = await billing.fetchOne(s.sub.id);
+      s.sub = billing.apply(s.sub, entity, Date.now());
+      db.touch();
+      res.json({ store: ownerStore(s, req) });
+    } catch (e) { providerFailed(res, e); }
+  });
+
+  app.post('/api/store/:id/subscription/cancel', auth.requireAuth, async (req, res) => {
+    const s = mine(req, res);
+    if (!s || !billingReady(req, res)) return;
+    if (!s.sub) return res.status(404).json({ error: 'none', message: 'There is no subscription to cancel.' });
+    try {
+      const atEnd = billing.isActive(s.sub); // paid up: it runs to the end of what was paid. Not paid yet: cancel now.
+      const entity = await billing.cancel(s.sub.id, atEnd);
+      s.sub = { ...billing.apply(s.sub, entity, Date.now()), cancelAtEnd: atEnd };
+      db.touch();
+      res.json({ store: ownerStore(s, req) });
+    } catch (e) { providerFailed(res, e); }
+  });
+
+  // ---- delete the account ----------------------------------------------------------------------
+  app.delete('/api/account', auth.requireAuth, async (req, res) => {
+    if (!req.body || req.body.confirm !== 'DELETE') return res.status(400).json({ error: 'confirm', message: 'Type DELETE to confirm.' });
+    const stores = db.storesOfOwner(req.owner.id);
+    // stop the money first: an account must never be gone while it is still being charged
+    for (const s of stores) {
+      if (!s.sub || ['cancelled', 'completed', 'expired'].includes(s.sub.status) || !billing.enabled()) continue;
+      try { await billing.cancel(s.sub.id, false); } catch (e) {
+        if (s.sub.status !== 'created') { console.error('cancel before delete:', e.message); return res.status(502).json({ error: 'billing', message: 'We could not cancel your subscription, so nothing was deleted. Please try again or contact us.' }); }
+      }
+    }
+    for (const s of stores) { stats.remove(s.id); feedback.remove(s.id); await media.removeStore(s.id); }
+    db.deleteOwner(req.owner.id);
+    res.set('Set-Cookie', auth.clearCookie()).json({ ok: true });
   });
 
   // ---- paid extras, plan and insights ----------------------------------------------------------
@@ -253,6 +370,7 @@ function createApp() {
     if (!s) return;
     const b = req.body || {};
     if (shop.testing() && (b.plan === 'free' || b.plan === 'paid')) s.plan = b.plan;
+    if (typeof b.name === 'string') { const name = clip(b.name, 60); if (!name) return res.status(400).json({ error: 'name', message: 'Please enter a store name.' }); s.name = name; }
     const r = shop.cleanShop(b, s.shop);
     if (r.error) return res.status(400).json(r.error);
     if (shop.isPaid(s)) s.shop = r.shop;
@@ -268,8 +386,7 @@ function createApp() {
     if (!Buffer.isBuffer(req.body) || !['image/jpeg', 'image/png', 'image/webp'].includes(sniff(req.body))) return res.status(415).json({ error: 'type', message: 'Please choose a JPG, PNG or WebP picture.' });
     let out;
     try { out = await processUpload(req.body); } catch (e) { return res.status(422).json({ error: 'unreadable', message: 'We could not read that picture. Please try another one.' }); }
-    fs.mkdirSync(path.join(jobs.MEDIA_DIR, s.id), { recursive: true });
-    await fs.promises.writeFile(path.join(jobs.MEDIA_DIR, s.id, 'logo.jpg'), out.jpeg);
+    await media.save(s.id + '/logo.jpg', out.jpeg);
     s.shop = { ...(s.shop || {}), logo: `/media/${s.id}/logo.jpg?v=${Date.now().toString(36)}` };
     db.touch();
     res.json({ store: ownerStore(s, req) });
@@ -340,6 +457,7 @@ function createApp() {
   app.get('/m/:id', (req, res) => {
     const s = STORE_ID_RE.test(req.params.id) && db.store(req.params.id);
     if (!s) return res.status(404).type('html').send('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><body style="font-family:system-ui;background:#0F0E0C;color:#fff;display:grid;place-items:center;height:100vh;margin:0;text-align:center"><div><h2>Menu not found</h2><p>This link may be old or mistyped.</p></div>');
+    if (!s.categories.some((c) => c.items.length)) return res.set('Cache-Control', 'no-cache').type('html').send(`<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(s.name)}</title><body style="font-family:system-ui;background:#0F0E0C;color:#fff;display:grid;place-items:center;height:100vh;margin:0;text-align:center"><div><h2>${esc(s.name)}</h2><p>Our menu is coming soon.</p></div>`);
     const json = JSON.stringify(publicStore(s)).replace(/</g, '\\u003c').split(String.fromCharCode(0x2028)).join('').split(String.fromCharCode(0x2029)).join('');
     const html = dinerTemplate()
       // function replacers: a price such as "$$" or "$&" must not be read as a replacement pattern
@@ -348,9 +466,8 @@ function createApp() {
     res.set({ 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }).send(html);
   });
 
-  app.use('/media', express.static(jobs.MEDIA_DIR, { maxAge: '1d', index: false, dotfiles: 'ignore' }));
+  app.use('/media', media.restore, express.static(jobs.MEDIA_DIR, { maxAge: '1d', index: false, dotfiles: 'ignore' }));
   app.use(express.static(PUBLIC, { index: 'index.html', maxAge: 0 }));
-  app.get('/healthz', (req, res) => res.json({ ok: true }));
 
   // ---- errors ----------------------------------------------------------------------------------
   app.use('/api', (req, res) => res.status(404).json({ error: 'not_found' }));
@@ -369,7 +486,3 @@ function createApp() {
 
 module.exports = { createApp, sniff, publicStore };
 
-if (require.main === module) {
-  const providers = `sms:${config.sms.provider} · menu reading:${config.extract.provider} · photos:${config.images.provider}`;
-  createApp().listen(config.port, () => console.log(`ScrollMyMenu owner app on ${config.baseUrl}\n  ${providers}${config.extract.provider === 'demo' ? '\n  (demo mode: add API keys in .env for the real thing)' : ''}`));
-}

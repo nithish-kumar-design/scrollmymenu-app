@@ -13,10 +13,12 @@ const port = num(e.PORT, 3000);
 const baseUrl = (e.BASE_URL || `http://localhost:${port}`).replace(/\/$/, '');
 
 // In demo mode the login code is shown on screen instead of being texted, so anyone could log in as any number. Never in production.
-const smsProvider = e.SMS_PROVIDER || (e.TWILIO_ACCOUNT_SID ? 'twilio' : 'demo');
+const smsProvider = e.SMS_PROVIDER || (e.MSG91_AUTH_KEY ? 'msg91' : e.TWILIO_ACCOUNT_SID ? 'twilio' : 'demo');
 // ACCESS_CODE = a private test: only people who know the passcode can reach the app at all, so the on-screen login code is acceptable.
 const accessCode = e.ACCESS_CODE || '';
-if (production && smsProvider === 'demo' && !accessCode && e.ALLOW_DEMO_SMS !== '1') throw new Error('Set up real SMS (TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM) when NODE_ENV=production: the demo login shows the code on screen.');
+if (production && smsProvider === 'demo' && !accessCode && e.ALLOW_DEMO_SMS !== '1') throw new Error('Set up real SMS (MSG91_AUTH_KEY and MSG91_TEMPLATE_ID, or the TWILIO_ settings) when NODE_ENV=production: the demo login shows the code on screen.');
+// Private test mode: every login starts at a clean upload screen and every menu has the paid features. On with a passcode; TEST_MODE=0 turns it off.
+const testMode = e.TEST_MODE === '0' ? false : !!accessCode || e.TEST_MODE === '1';
 const baseUrlFixed = !!e.BASE_URL; // without BASE_URL the address is taken from each request (needed when the host assigns the address)
 if (production && baseUrlFixed && !baseUrl.startsWith('https://')) throw new Error('BASE_URL must be an https address when NODE_ENV=production (QR codes and phone sharing need it).');
 
@@ -49,7 +51,7 @@ module.exports = {
   baseUrlFixed,
   accessCode,
   popularMin: num(e.POPULAR_MIN, 25), // saves in 30 days before a dish is marked "Popular" by itself
-  testMode: !!accessCode || e.TEST_MODE === '1', // every login starts at a clean upload screen (old menus stay online)
+  testMode, // every login starts at a clean upload screen (old menus stay online)
   trustProxy: e.TRUST_PROXY === '1' || (production && e.TRUST_PROXY !== '0'),
   dataDir,
   sessionSecret: pickSecret(),
@@ -70,7 +72,7 @@ module.exports = {
     maxTextChars: num(e.MAX_TEXT_CHARS, 40000), // text passed to the AI (about 7,000 words, room for 150 items with descriptions); longer is refused, never cut
     maxItems: num(e.MAX_ITEMS, 150), // one menu holds at most this many items; more is refused with a clear message
     maxImages: num(e.MAX_IMAGES, 30),
-    uploadsPerOwnerPerDay: num(e.UPLOADS_PER_DAY, (accessCode || e.TEST_MODE === '1') ? 1000 : 10), // private test mode: retest as often as you like
+    uploadsPerOwnerPerDay: num(e.UPLOADS_PER_DAY, testMode ? 1000 : 10), // private test mode: retest as often as you like
     concurrentJobs: num(e.MAX_CONCURRENT_JOBS, 4),
     imageConcurrency: num(e.IMAGE_CONCURRENCY, 6),
     imageTimeoutMs: num(e.IMAGE_TIMEOUT_MS, 45000)
@@ -78,8 +80,20 @@ module.exports = {
 
   sms: {
     provider: smsProvider,
+    perDay: num(e.SMS_PER_DAY, 500), // a ceiling on what login codes can cost in one day
+    msg91: { authKey: e.MSG91_AUTH_KEY, templateId: e.MSG91_TEMPLATE_ID },
     twilio: { sid: e.TWILIO_ACCOUNT_SID, token: e.TWILIO_AUTH_TOKEN, from: e.TWILIO_FROM }
   },
+
+  // The paid plan (lib/billing.js). The prices shown must match the plans made in the Razorpay dashboard.
+  billing: {
+    keyId: e.RAZORPAY_KEY_ID, keySecret: e.RAZORPAY_KEY_SECRET, webhookSecret: e.RAZORPAY_WEBHOOK_SECRET,
+    planMonthly: e.RAZORPAY_PLAN_MONTHLY, planYearly: e.RAZORPAY_PLAN_YEARLY,
+    priceMonthly: e.PRICE_MONTHLY || '₹299', priceYearly: e.PRICE_YEARLY || '₹2,999'
+  },
+
+  // Shown on the privacy, terms, refunds and contact pages.
+  business: { name: e.BUSINESS_NAME || '', address: e.BUSINESS_ADDRESS || '', email: e.SUPPORT_EMAIL || '', phone: e.SUPPORT_PHONE || '' },
 
   // Reading the letters on a photo (the only step that looks at a picture; it keeps the text and discards the picture).
   ocr: {

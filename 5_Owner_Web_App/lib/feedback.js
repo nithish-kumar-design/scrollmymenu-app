@@ -5,14 +5,17 @@ const fs = require('fs');
 const crypto = require('crypto');
 const path = require('path');
 const config = require('./config');
+const persist = require('./persist');
 
 const FILE = path.join(config.dataDir, 'feedback.json');
 const KEEP = 500; // latest answers kept per store
 const PER_CONNECTION = 5; // ratings a day from one internet connection that count; more are set aside (a script, not diners)
 let data = {};
-try { data = JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch (e) { try { data = JSON.parse(fs.readFileSync(FILE + '.bak', 'utf8')); } catch (x) { /* start empty */ } }
+if (persist.active()) data = persist.read('feedback');
+else try { data = JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch (e) { try { data = JSON.parse(fs.readFileSync(FILE + '.bak', 'utf8')); } catch (x) { /* start empty */ } }
 
 function save() {
+  if (persist.active()) { persist.write('feedback', data); return; }
   try {
     fs.mkdirSync(config.dataDir, { recursive: true });
     fs.writeFileSync(FILE + '.tmp', JSON.stringify(data));
@@ -59,4 +62,6 @@ function summary(storeId) {
   };
 }
 
-module.exports = { add, summary };
+const remove = (storeId) => { delete data[storeId]; save(); };
+
+module.exports = { add, summary, remove };

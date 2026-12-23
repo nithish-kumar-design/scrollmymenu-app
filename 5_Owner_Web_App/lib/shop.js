@@ -1,15 +1,18 @@
 'use strict';
 // Plans and the paid "shop" extras of a menu: action buttons, offer, logo, item labels and sold-out.
 const config = require('./config');
+const billing = require('./billing');
 
 // Two optional text labels per item (paid). The owner picks from this list or types a word of up to 12 characters.
-const LABELS = ['Veg', 'Non-veg', 'Egg', 'Bestseller', 'Popular', 'New', 'Offer', "Chef's pick", 'Men', 'Women', 'Unisex', 'Kids', 'Handmade', 'Custom made'];
+// three words that suit any kind of store; an owner can also type their own
+const LABELS = ['Bestseller', 'New', 'Recommended'];
 const OLD = { veg: 'Veg', nonveg: 'Non-veg', egg: 'Egg' }; // saved by an earlier local version
 const cleanWord = (v) => { const w = String(v == null ? '' : v).replace(/[^\p{L}\p{M}\p{N} '&-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 12).trim(); return OLD[w] || w; };
 const CTAS = ['Order', 'Book', 'Enquire'];
 // While testing (private test mode or on your own computer) every menu starts as paid, and the owner screen can switch it.
 const testing = () => config.testMode || !config.production;
-const planOf = (s) => s.plan || (testing() ? 'paid' : 'free');
+// a paid subscription always counts; s.plan is a plan given by hand (by you, or the test switch)
+const planOf = (s) => (billing.isActive(s.sub) ? 'paid' : s.plan || (testing() ? 'paid' : 'free'));
 const isPaid = (s) => planOf(s) === 'paid';
 
 const text = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
