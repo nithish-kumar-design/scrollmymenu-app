@@ -33,7 +33,7 @@ const packages = fs.existsSync(deploy) ? fs.readdirSync(deploy).filter((f) => /^
 
 const data = {
   made: new Date().toISOString(), remote,
-  head: git('rev-parse', '--short', 'HEAD').trim(), uncommitted: lines(git('status', '--porcelain')).length, ahead, behind,
+  head: git('rev-parse', '--short', 'HEAD').trim(), uncommitted: lines(git('status', '--porcelain')).length, dirty: lines(git('status', '--porcelain')).map((l) => l.slice(3)).slice(0, 40), ahead, behind,
   tests: { pass: pick('pass'), fail: pick('fail') }, packages, commits, branches, tags: refs('refs/tags'), prs,
   ...JSON.parse(fs.readFileSync(path.join(here, 'releases.json'), 'utf8'))
 };

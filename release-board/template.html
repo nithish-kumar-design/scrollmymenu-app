@@ -4,118 +4,181 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ScrollMyMenu release board</title>
-<meta name="claude:search" content="A release tracking dashboard with tabs for dev, UAT and production environments, code changes and pull requests, a vertical branch and tag timeline, and release notes. Checklists and deployed versions can be ticked and saved.">
+<meta name="claude:search" content="A release management dashboard showing what is in development, UAT and production, work items and their status, environments, releases, code changes, a branch timeline, checklists and risks. Deployed versions and checklist ticks can be saved.">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-/* layout: header with health strip, four tabs, one column of panels; environments side by side on wide screens */
-:root{--bg:#f3f5f8;--panel:#fff;--text:#17202e;--muted:#5c6879;--line:#dde2ea;--accent:#4a3fd1;--dev:#1668c7;--uat:#a35c00;--prod:#1d7a46;--bad:#b4232c;--font:"IBM Plex Sans",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace;color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10141b;--panel:#181e28;--text:#e8ecf3;--muted:#9aa5b6;--line:#2a3240;--accent:#a49cff;--dev:#6db3ff;--uat:#f0a94a;--prod:#5ecb8b;--bad:#ff7b81;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#10141b;--panel:#181e28;--text:#e8ecf3;--muted:#9aa5b6;--line:#2a3240;--accent:#a49cff;--dev:#6db3ff;--uat:#f0a94a;--prod:#5ecb8b;--bad:#ff7b81;color-scheme:dark}
+/* layout: fixed side navigation, fluid content using the whole width; on phones the navigation becomes a scrolling bar */
+:root{--bg:#eef1f6;--panel:#fff;--soft:#f6f8fb;--text:#152033;--muted:#5a6779;--line:#dbe1ea;--side:#141c2e;--sidetext:#b9c3d6;--accent:#3f46c8;--dev:#1666c5;--uat:#9a5a00;--prod:#17714a;--bad:#b3262e;--font:"IBM Plex Sans",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e121a;--panel:#171d29;--soft:#1d2432;--text:#e7ebf3;--muted:#9ba7ba;--line:#2a3344;--side:#0a0d14;--sidetext:#aab5ca;--accent:#9ea4ff;--dev:#6bb0ff;--uat:#eda845;--prod:#58c891;--bad:#ff7a80;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e121a;--panel:#171d29;--soft:#1d2432;--text:#e7ebf3;--muted:#9ba7ba;--line:#2a3344;--side:#0a0d14;--sidetext:#aab5ca;--accent:#9ea4ff;--dev:#6bb0ff;--uat:#eda845;--prod:#58c891;--bad:#ff7a80;color-scheme:dark}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 var(--font)}
-main,header{max-width:1040px;margin:0 auto;padding:0 16px}
-header{padding-top:20px}
-h1{font-size:22px;margin:0;text-wrap:balance}h2{font-size:17px;margin:0 0 10px}h3{font-size:14px;margin:12px 0 4px}
-.top{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
-.muted{color:var(--muted)}.mono{font-family:var(--mono);font-size:13px}
-button{font:inherit;color:inherit;cursor:pointer}
-.btn{min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel);font-weight:600}
-.btn:focus-visible,[role=tab]:focus-visible,summary:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.health{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
-.chip{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:3px 10px;font-size:13px}
-.chip.good{border-color:var(--prod);color:var(--prod)}.chip.warn{border-color:var(--uat);color:var(--uat)}.chip.bad{border-color:var(--bad);color:var(--bad)}
-nav{display:flex;gap:4px;border-bottom:1px solid var(--line);overflow-x:auto}
-[role=tab]{flex:none;min-height:44px;padding:0 12px;background:none;border:0;border-bottom:3px solid transparent;color:var(--muted);font-weight:600}
-[role=tab][aria-selected=true]{color:var(--accent);border-bottom-color:var(--accent)}
-main{padding-top:16px;padding-bottom:48px}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px;min-width:0}
-.envs{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
-.envs .panel{border-top:4px solid var(--c);margin:0}
-.ver{font-size:30px;font-weight:700;color:var(--c);line-height:1.2;margin:6px 0}
-dl{margin:8px 0;display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 12px}dt{color:var(--muted)}dd{margin:0;overflow-wrap:anywhere}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 var(--font)}
+.app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
+aside{background:var(--side);color:var(--sidetext);padding:18px 12px;position:sticky;top:0;height:100vh;overflow:auto}
+.brand{color:#fff;font-weight:700;font-size:16px;padding:0 8px}.brand small{display:block;color:var(--sidetext);font-weight:400;font-size:12px}
+nav{display:flex;flex-direction:column;gap:2px;margin-top:18px}
+[role=tab]{display:flex;justify-content:space-between;gap:10px;align-items:center;min-height:40px;padding:0 10px;border:0;border-radius:8px;background:none;color:inherit;font:inherit;font-weight:500;cursor:pointer;text-align:left;white-space:nowrap}
+[role=tab][aria-selected=true]{background:rgba(255,255,255,.12);color:#fff;font-weight:600}
+[role=tab] b{font-size:11px;padding:1px 7px;border-radius:99px;background:rgba(255,255,255,.12)}
+main{padding:20px clamp(16px,2.4vw,36px) 56px;min-width:0}
+.bar{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start}
+h1{font-size:23px;margin:0;text-wrap:balance}h2{font-size:15px;margin:0 0 10px}h3{font-size:13px;margin:12px 0 4px}
+.muted{color:var(--muted)}.mono{font-family:var(--mono);font-size:12.5px}
+button,input,select{font:inherit;color:inherit}
+.btn{min-height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel);font-weight:600;cursor:pointer}
+.btn[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.health{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 16px}
+.chip,.pill{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:1px 9px;font-size:12px;font-weight:600;white-space:nowrap;background:var(--panel)}
+.good{color:var(--prod);border-color:var(--prod)}.warn{color:var(--uat);border-color:var(--uat)}.bad{color:var(--bad);border-color:var(--bad)}.info{color:var(--dev);border-color:var(--dev)}
+.alert{border:1px solid var(--uat);border-left-width:5px;background:var(--panel);border-radius:10px;padding:12px 16px;margin-bottom:14px}
+.grid{display:grid;gap:14px;margin-bottom:14px}
+.g3{grid-template-columns:repeat(auto-fit,minmax(290px,1fr))}.g4{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}.g2{grid-template-columns:repeat(auto-fit,minmax(min(460px,100%),1fr))}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}
+.env{border-top:4px solid var(--c)}
+.ver{font-size:32px;font-weight:700;color:var(--c);line-height:1.15;margin:4px 0}
+.col{background:var(--soft);border:1px solid var(--line);border-top:4px solid var(--c);border-radius:12px;padding:12px;min-width:0}
+.col h2{display:flex;justify-content:space-between;gap:8px;margin-bottom:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:9px 11px;margin-top:8px}
+.card .meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:5px;align-items:center}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th{text-align:left;font-size:12px;color:var(--muted);font-weight:600;background:var(--soft);white-space:nowrap}
+th,td{border-bottom:1px solid var(--line);padding:9px 12px;vertical-align:top;font-variant-numeric:tabular-nums}
+td.c,th.c{text-align:center}
+.yes{color:var(--prod);font-weight:700}.no{color:var(--muted)}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.filters input,.filters select{min-height:36px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.filters input{min-width:min(280px,100%);flex:1;max-width:420px}
 ul{margin:4px 0;padding-left:18px}
-.flow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px;font-weight:600}
-.check{display:flex;gap:10px;align-items:flex-start;min-height:36px;padding:4px 0}
-.check input{width:18px;height:18px;margin-top:2px;flex:none;accent-color:var(--accent)}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+dl{margin:8px 0;display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 14px}dt{color:var(--muted)}dd{margin:0;overflow-wrap:anywhere}
+.check{display:flex;gap:10px;align-items:flex-start;padding:6px 0;border-bottom:1px solid var(--line)}
+.check input{width:17px;height:17px;margin-top:2px;flex:none;accent-color:var(--accent)}
+.meter{height:6px;border-radius:4px;background:var(--line);overflow:hidden;margin-bottom:6px}.meter i{display:block;height:100%;background:var(--prod)}
 summary{cursor:pointer;font-weight:600;overflow-wrap:anywhere}
-.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13px}td{border-top:1px solid var(--line);padding:4px 8px 4px 0;font-variant-numeric:tabular-nums}
-.plus{color:var(--prod)}.minus{color:var(--bad)}
-.graph{list-style:none;padding:0;margin:0}
-.graph li{display:flex;gap:12px;min-height:64px}
-.graph svg{flex:none;display:block;align-self:stretch}
-.graph .info{padding:12px 0;min-width:0}
-.tag{display:inline-block;border-radius:5px;padding:0 7px;font-size:12px;font-weight:600;border:1px solid var(--accent);color:var(--accent);margin-right:4px}
-.tag.env{border-color:var(--c);color:var(--c)}
-.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
-.step{border-top:4px solid var(--line);padding-top:4px;font-size:13px}.step.done{border-color:var(--c)}
-@media (max-width:480px){.ver{font-size:24px}}
+.graph{list-style:none;padding:0;margin:0}.graph li{display:flex;gap:14px;min-height:62px}.graph svg{flex:none;align-self:stretch;height:auto}.graph .text{padding:10px 0;min-width:0}
+@media (max-width:820px){
+  .app{display:block}
+  aside{position:sticky;height:auto;z-index:5;padding:10px 12px}
+  nav{flex-direction:row;overflow-x:auto;margin-top:8px}
+  [role=tab]{flex:none}
+}
 </style>
 </head>
 <body>
-<header>
-  <div class="top"><div><h1>ScrollMyMenu release board</h1><div class="muted" id="made"></div></div><button class="btn" id="refresh" type="button">Refresh</button></div>
-  <div class="health" id="health"></div>
-  <nav role="tablist" id="tabs" aria-label="Views"></nav>
-</header>
-<main id="view" role="tabpanel"></main>
+<div class="app">
+  <aside><div class="brand">ScrollMyMenu<small>Release management</small></div><nav role="tablist" id="tabs" aria-label="Views"></nav></aside>
+  <main>
+    <div class="bar"><div><h1 id="title"></h1><div class="muted" id="sub"></div></div><div><span class="muted" id="made"></span> <button class="btn" id="refresh" type="button">Refresh</button></div></div>
+    <div class="health" id="health"></div>
+    <div id="view" role="tabpanel"></div>
+  </main>
+</div>
 <script>
 (function () {
-  var D = /*DATA*/null, saved = { env: {}, ticks: {} }, db = null, note = '';
-  var TABS = [['environments', 'Environments'], ['changes', 'Changes and PRs'], ['branches', 'Branches'], ['releases', 'Release notes']];
-  var COL = { dev: 'var(--dev)', uat: 'var(--uat)', prod: 'var(--prod)' };
+  var D = /*DATA*/null, saved = { env: {}, ticks: {} }, db = null, note = '', filter = { q: '', status: '', area: '', type: '' };
+  var TABS = [
+    ['overview', 'Overview', 'Where every piece of work is right now, from development to production.'],
+    ['work', 'Work items', 'Every feature, fix and task, with the environments it has reached.'],
+    ['environments', 'Environments', 'The three places the product runs, their settings and what is live on each.'],
+    ['releases', 'Releases', 'Each tagged version, its release notes and how far it has been promoted.'],
+    ['changes', 'Changes and PRs', 'Commits and pull requests, including what is not yet part of a release.'],
+    ['branches', 'Branches', 'The history of the main line, branches, merges and release tags.'],
+    ['quality', 'Checks and risks', 'Sign-off checklists, test results and open risks.']
+  ];
+  var ENV = { dev: ['Dev', 'var(--dev)'], uat: ['UAT', 'var(--uat)'], prod: ['Production', 'var(--prod)'] };
   var $ = function (i) { return document.getElementById(i); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var day = function (s) { if (!s) return ''; var d = new Date(s); return isNaN(d) ? s : d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }); };
   var stamp = function (s) { return new Date(s).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }); };
-  var envOf = function (e) { var s = saved.env[e.id]; return s && s.version ? s : e; };
+  var many = function (n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); };
+  var pill = function (cls, t) { return '<span class="pill ' + cls + '">' + esc(t) + '</span>'; };
   var link = function (path, text) { return /^https:\/\//.test(D.remote) ? '<a style="color:var(--accent)" href="' + esc(D.remote + path) + '" target="_blank" rel="noopener">' + esc(text) + '</a>' : esc(text); };
-  var chip = function (cls, t) { return '<span class="chip ' + cls + '">' + esc(t) + '</span>'; };
+  var num = function (v) { return String(v || '').replace(/^v/, '').split('.').reduce(function (n, p, i) { return n + (+p || 0) / Math.pow(1000, i); }, 0); };
+  var env = function (id) { var e = D.environments.filter(function (x) { return x.id === id; })[0]; var s = saved.env[id]; return Object.assign({}, e, s && s.version ? s : {}); };
+  var reached = function (item, id) { if (id === 'dev') return true; var v = env(id).version; return !!item.release && !!v && num(v) >= num(item.release); };
+  var tagged = function (r) { return D.tags.some(function (t) { return t.name === r; }); };
+  function statusOf(i) {
+    if (reached(i, 'prod')) return ['prod', 'In production', 'good'];
+    if (reached(i, 'uat')) return ['uat', 'In UAT', 'warn'];
+    if (i.release) return ['ready', 'Ready for UAT', 'info'];
+    return ['dev', 'In development', ''];
+  }
+  var latest = function () { return D.releases.slice().sort(function (a, b) { return num(b.tag) - num(a.tag); })[0]; };
+  var unreleased = function () { var i = D.commits.findIndex(function (c) { return D.tags.some(function (t) { return t.hash === c.hash; }); }); return i < 0 ? D.commits : D.commits.slice(0, i); };
 
-  function head() {
-    $('made').textContent = 'Data from ' + stamp(D.made) + (note ? '. ' + note : '');
-    var t = D.tests, newer = D.commits.length && D.tags.length ? D.commits.findIndex(function (c) { return D.tags.some(function (g) { return g.hash === c.hash; }); }) : 0;
-    $('health').innerHTML = chip(t.fail || !t.pass ? 'bad' : 'good', t.pass + ' tests passed' + (t.fail ? ', ' + t.fail + ' failed' : '')) +
-      chip(D.uncommitted ? 'warn' : 'good', D.uncommitted ? D.uncommitted + ' uncommitted files' : 'Everything committed') +
-      chip(D.ahead || D.behind ? 'warn' : 'good', D.ahead || D.behind ? D.ahead + ' to push, ' + D.behind + ' to pull' : 'GitHub matches local') +
-      chip(newer > 0 ? 'warn' : '', newer > 0 ? newer + ' changes not in a release' : 'No unreleased changes') +
-      chip('', D.prs.length + ' pull requests');
+  function card(i) {
+    return '<div class="card"><div>' + esc(i.title) + '</div><div class="meta"><span class="mono muted">' + esc(i.id) + '</span>' + pill(i.type === 'Fix' ? 'bad' : i.type === 'Feature' ? 'info' : '', i.type) + '<span class="muted">' + esc(i.area) + (i.release ? ' · ' + esc(i.release) : '') + '</span></div></div>';
   }
 
-  function environments() {
-    var h = '<div class="panel"><div class="flow"><span style="color:var(--dev)">Dev</span><span class="muted">test passes, tag it →</span><span style="color:var(--uat)">UAT</span><span class="muted">testers pass, same zip →</span><span style="color:var(--prod)">Production</span></div><div class="muted">One main branch. Each release is a tag. Only the settings differ between environments. To roll back, upload the previous zip.</div></div><div class="envs">';
-    D.environments.forEach(function (e) {
-      var s = envOf(e);
-      h += '<section class="panel" style="--c:' + COL[e.id] + '"><h2>' + esc(e.name) + '</h2><div class="ver">' + esc(s.version || 'Not live') + '</div><div class="muted">' + (s.since ? 'since ' + esc(day(s.since)) : e.id === 'dev' ? 'at ' + esc(D.head) : '') + '</div>' +
-        '<dl><dt>Where</dt><dd>' + esc(e.where) + '</dd><dt>Address</dt><dd class="mono">' + esc(e.address || 'none yet') + '</dd><dt>Data</dt><dd>' + esc(e.data) + '</dd><dt>Login</dt><dd>' + esc(e.login) + '</dd></dl>' +
-        '<h3>Settings</h3><ul class="mono">' + e.settings.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>';
-      if (e.id !== 'dev' && db) h += '<div class="row" style="margin-top:10px">' + D.releases.map(function (r) { return '<button class="btn" type="button" data-set="' + e.id + '" data-v="' + esc(r.tag) + '" aria-pressed="' + (s.version === r.tag) + '">' + (s.version === r.tag ? '✓ ' : 'Mark ') + esc(r.tag) + ' live</button>'; }).join('') + '</div>';
-      h += '</section>';
-    });
-    h += '</div>';
-    Object.keys(D.checks).forEach(function (k) {
-      var list = D.checks[k], done = list.filter(function (x) { return saved.ticks[k + ':' + x]; }).length;
-      h += '<section class="panel" style="margin-top:12px"><h2>' + (k === 'uat' ? 'Before UAT passes' : 'Before going to production') + ' <span class="muted">' + done + ' of ' + list.length + '</span></h2>' +
-        list.map(function (x, i) { var id = k + i; return '<label class="check"><input type="checkbox" id="' + id + '" data-tick="' + esc(k + ':' + x) + '"' + (saved.ticks[k + ':' + x] ? ' checked' : '') + '><span>' + esc(x) + '</span></label>'; }).join('') + '</section>';
-    });
-    return h + '<section class="panel"><h2>Release packages on your computer</h2>' + (D.packages.length ? '<ul class="mono">' + D.packages.map(function (p) { return '<li>_deploy/' + esc(p.name) + ' (' + p.kb + ' KB)</li>'; }).join('') + '</ul>' : '<div class="muted">None built yet.</div>') + '</section>';
-  }
-
-  function changes() {
-    var h = '<section class="panel"><h2>Pull requests</h2>' + (D.prs.length ? '<ul>' + D.prs.map(function (p) { return '<li>' + link('/pull/' + p.number, 'Pull request ' + p.number) + ' <span class="mono muted">' + esc(p.hash) + '</span></li>'; }).join('') + '</ul>' :
-      '<div>None yet. Every change so far went straight to <span class="mono">main</span>.</div><div class="muted">To use them: make a short branch, push it, and open a pull request on GitHub. Tests run on it before you merge.</div>') + '</section><h2>Every change</h2>';
-    D.commits.forEach(function (c, i) {
-      h += '<details class="panel" id="c' + c.hash + '"' + (i === 0 ? ' open' : '') + '><summary>' + esc(c.subject) + '</summary><div class="muted">' + link('/commit/' + c.hash, c.hash) + ' · ' + esc(stamp(c.date)) + ' · ' + c.count + ' files · <span class="plus">+' + c.add + '</span> <span class="minus">−' + c.del + '</span></div>' +
-        (c.body.length ? '<ul>' + c.body.map(function (b) { return '<li>' + esc(b.replace(/^- /, '')) + '</li>'; }).join('') + '</ul>' : '') +
-        '<h3>Areas touched</h3><div class="row">' + Object.keys(c.areas).map(function (a) { return chip('', a + ' · ' + c.areas[a]); }).join('') + '</div>' +
-        '<h3>Largest file changes</h3><div class="scroll"><table><tbody>' + c.files.map(function (f) { return '<tr><td class="mono">' + esc(f.path) + '</td><td class="plus">+' + f.add + '</td><td class="minus">−' + f.del + '</td></tr>'; }).join('') + '</tbody></table></div>' +
-        (c.count > c.files.length ? '<div class="muted">and ' + (c.count - c.files.length) + ' more</div>' : '') + '</details>';
-    });
+  function overview() {
+    var r = latest(), inUat = env('uat').version, waiting = D.items.filter(function (i) { return statusOf(i)[0] === 'ready'; });
+    var h = '';
+    if (num(r.tag) > num(inUat)) h += '<div class="alert"><b>' + esc(r.tag) + ' is ready but not on UAT yet.</b> ' + many(waiting.length, 'item') + ' waiting. UAT is running ' + esc(inUat || 'nothing') + '. Next step: upload the ' + esc(r.tag) + ' package in Hostinger, then mark it live under Environments.</div>';
+    else h += '<div class="alert" style="border-color:var(--prod)"><b>UAT is up to date with ' + esc(r.tag) + '.</b> Next step: finish the UAT checklist under Checks and risks.</div>';
+    h += '<div class="grid g3">' + ['dev', 'uat', 'prod'].map(function (id) {
+      var e = env(id);
+      return '<section class="panel env" style="--c:' + ENV[id][1] + '"><h2>' + ENV[id][0] + '</h2><div class="ver">' + esc(id === 'dev' ? D.head : e.version || 'Not live') + '</div><div class="muted">' + esc(e.where) + (e.since ? ' · since ' + esc(day(e.since)) : '') + '</div><div style="margin-top:8px">' + pill(id === 'prod' && !e.version ? '' : 'good', id === 'dev' ? 'Active' : e.version ? 'Live' : 'Not set up') + '</div></section>';
+    }).join('') + '</div>';
+    var cols = [['dev', 'In development', 'Not in a release yet', 'var(--dev)'], ['ready', 'Ready for UAT', 'Released, not deployed', 'var(--accent)'], ['uat', 'In UAT', 'Being tested', 'var(--uat)'], ['prod', 'In production', 'Live for customers', 'var(--prod)']];
+    h += '<h2>Delivery pipeline</h2><div class="grid g4">' + cols.map(function (c) {
+      var list = D.items.filter(function (i) { return statusOf(i)[0] === c[0]; });
+      return '<section class="col" style="--c:' + c[3] + '"><h2><span>' + c[1] + '</span><span>' + list.length + '</span></h2><div class="muted">' + c[2] + '</div>' + (list.map(card).join('') || '<div class="card muted">Nothing here</div>') + '</section>';
+    }).join('') + '</div>';
+    h += '<div class="grid g2"><section class="panel"><h2>Committed but not yet released</h2>' + (unreleased().length ? '<ul>' + unreleased().map(function (c) { return '<li>' + esc(c.subject) + ' <span class="mono muted">' + esc(c.hash) + '</span></li>'; }).join('') + '</ul>' : '<div class="muted">Nothing. Everything committed is in a release.</div>') +
+      (D.uncommitted ? '<h3>Edited, not committed</h3><ul class="mono">' + D.dirty.map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('') + '</ul>' : '') + '</section>' +
+      '<section class="panel"><h2>Proposed, not started</h2>' + D.proposed.map(card).join('') + '</section></div>';
     return h;
   }
 
+  function workRows() {
+    var q = filter.q.toLowerCase();
+    var list = D.items.filter(function (i) { return (!q || (i.id + ' ' + i.title).toLowerCase().indexOf(q) >= 0) && (!filter.status || statusOf(i)[0] === filter.status) && (!filter.area || i.area === filter.area) && (!filter.type || i.type === filter.type); });
+    var tick = function (i, id) { return '<td class="c">' + (reached(i, id) ? '<span class="yes">✓</span>' : '<span class="no">–</span>') + '</td>'; };
+    return list.map(function (i) { var s = statusOf(i); return '<tr><td class="mono">' + esc(i.id) + '</td><td>' + esc(i.title) + '</td><td>' + esc(i.type) + '</td><td>' + esc(i.area) + '</td><td class="mono">' + esc(i.release || 'none') + '</td>' + tick(i, 'dev') + tick(i, 'uat') + tick(i, 'prod') + '<td>' + pill(s[2], s[1]) + '</td></tr>'; }).join('') || '<tr><td colspan="9" class="muted">No items match.</td></tr>';
+  }
+  function work() {
+    var sel = function (k, label, opts) { return '<select id="f-' + k + '" data-f="' + k + '" aria-label="' + label + '"><option value="">All ' + label + '</option>' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (filter[k] === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>'; };
+    var uniq = function (k) { return D.items.map(function (i) { return i[k]; }).filter(function (v, n, a) { return a.indexOf(v) === n; }).map(function (v) { return [v, v]; }); };
+    return '<div class="filters"><input id="f-q" data-f="q" type="search" placeholder="Search by ID or title" aria-label="Search work items" value="' + esc(filter.q) + '">' + sel('status', 'statuses', [['dev', 'In development'], ['ready', 'Ready for UAT'], ['uat', 'In UAT'], ['prod', 'In production']]) + sel('area', 'areas', uniq('area')) + sel('type', 'types', uniq('type')) + '</div>' +
+      '<section class="panel scroll" style="padding:0"><table><thead><tr><th>ID</th><th>Title</th><th>Type</th><th>Area</th><th>Release</th><th class="c">Dev</th><th class="c">UAT</th><th class="c">Prod</th><th>Status</th></tr></thead><tbody id="rows">' + workRows() + '</tbody></table></section>';
+  }
+
+  function environments() {
+    var h = '<div class="grid g3">' + ['dev', 'uat', 'prod'].map(function (id) {
+      var e = env(id);
+      var marks = id !== 'dev' && db ? '<h3>Record a deployment</h3>' + D.releases.map(function (r) { var on = e.version === r.tag; return '<button class="btn" type="button" data-set="' + id + '" data-v="' + esc(r.tag) + '" aria-pressed="' + on + '">' + (on ? '✓ ' + esc(r.tag) + ' is live' : 'Mark ' + esc(r.tag) + ' live') + '</button> '; }).join('') : '';
+      return '<section class="panel env" style="--c:' + ENV[id][1] + '"><h2>' + ENV[id][0] + '</h2><div class="ver">' + esc(e.version || 'Not live') + '</div><dl><dt>Where</dt><dd>' + esc(e.where) + '</dd><dt>Address</dt><dd class="mono">' + esc(e.address || 'none yet') + '</dd><dt>Data</dt><dd>' + esc(e.data) + '</dd><dt>Login</dt><dd>' + esc(e.login) + '</dd><dt>Since</dt><dd>' + esc(day(e.since) || '–') + '</dd></dl><h3>Settings</h3><ul class="mono">' + e.settings.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' + marks + '</section>';
+    }).join('') + '</div>';
+    return h + '<section class="panel"><h2>How a release moves</h2><ol><li><b>Dev:</b> build and test on your computer. All automated tests pass.</li><li><b>Release:</b> tag the version and build one package.</li><li><b>UAT:</b> upload that package. Testers work through the checklist.</li><li><b>Production:</b> the same package, only the settings differ.</li><li><b>Rollback:</b> upload the previous package.</li></ol></section>';
+  }
+
+  function releases() {
+    return '<div class="grid g2">' + D.releases.map(function (r) {
+      var items = D.items.filter(function (i) { return i.release === r.tag; });
+      var pkg = D.packages.filter(function (p) { return p.name === 'scrollmymenu-' + r.tag + '.zip'; })[0];
+      var stages = ['dev', 'uat', 'prod'].map(function (id) { var on = id === 'dev' || (env(id).version && num(env(id).version) >= num(r.tag)); return pill(on ? 'good' : '', ENV[id][0] + (on ? ' ✓' : ' pending')); }).join(' ');
+      var group = function (type, title) { var l = items.filter(function (i) { return i.type === type; }); return l.length ? '<h3>' + title + '</h3><ul>' + l.map(function (i) { return '<li>' + esc(i.title) + ' <span class="mono muted">' + esc(i.id) + '</span></li>'; }).join('') + '</ul>' : ''; };
+      return '<article class="panel"><h2>' + esc(r.tag) + ' · ' + esc(r.title) + '</h2><div>' + stages + '</div><dl><dt>Released</dt><dd>' + esc(day(r.dates.dev)) + '</dd><dt>Package</dt><dd class="mono">' + esc(pkg ? pkg.name + ' (' + pkg.kb + ' KB)' : 'not on this computer') + '</dd><dt>Git tag</dt><dd class="mono">' + (tagged(r.tag) ? esc(r.tag) : 'before Git history') + '</dd></dl>' +
+        group('Feature', 'New') + group('Improvement', 'Improved') + group('Fix', 'Fixed') + group('Chore', 'Behind the scenes') + (r.untested.length ? '<h3>Not yet tested</h3><ul>' + r.untested.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') + '</article>';
+    }).join('') + '</div>';
+  }
+
+  function changes() {
+    var loose = unreleased().map(function (c) { return c.hash; });
+    var h = '<section class="panel" style="margin-bottom:14px"><h2>Pull requests (' + D.prs.length + ')</h2>' + (D.prs.length ? '<ul>' + D.prs.map(function (p) { return '<li>' + link('/pull/' + p.number, 'Pull request ' + p.number) + ' <span class="mono muted">' + esc(p.hash) + '</span></li>'; }).join('') + '</ul>' : '<div>None yet. Changes have gone straight to <span class="mono">main</span>.</div><div class="muted">Usual company practice: a short branch per work item, a pull request, tests pass, review, then merge.</div>') + '</section>';
+    h += '<section class="panel scroll" style="padding:0;margin-bottom:14px"><table><thead><tr><th>Commit</th><th>Change</th><th>When</th><th>Files</th><th>Lines</th><th>Release</th></tr></thead><tbody>' + D.commits.map(function (c) {
+      var rel = '';
+      D.commits.slice(0, D.commits.indexOf(c) + 1).forEach(function (x) { D.tags.forEach(function (t) { if (t.hash === x.hash) rel = t.name; }); });
+      return '<tr><td class="mono">' + link('/commit/' + c.hash, c.hash) + '</td><td>' + esc(c.subject) + '</td><td style="white-space:nowrap">' + esc(stamp(c.date)) + '</td><td>' + c.count + '</td><td style="white-space:nowrap"><span class="yes">+' + c.add + '</span> <span class="muted">−' + c.del + '</span></td><td>' + (loose.indexOf(c.hash) >= 0 ? pill('warn', 'Unreleased') : pill('good', rel)) + '</td></tr>';
+    }).join('') + '</tbody></table></section><h2>Details</h2>';
+    return h + D.commits.map(function (c) {
+      return '<details class="panel" style="margin-bottom:8px"><summary>' + esc(c.subject) + ' <span class="mono muted">' + esc(c.hash) + '</span></summary>' + (c.body.length ? '<ul>' + c.body.map(function (b) { return '<li>' + esc(b.replace(/^- /, '')) + '</li>'; }).join('') + '</ul>' : '') + '<h3>Areas</h3><div>' + Object.keys(c.areas).map(function (a) { return pill('', a + ' · ' + c.areas[a]); }).join(' ') + '</div><h3>Largest file changes</h3><div class="scroll"><table><tbody>' + c.files.map(function (f) { return '<tr><td class="mono">' + esc(f.path) + '</td><td class="yes">+' + f.add + '</td><td class="muted">−' + f.del + '</td></tr>'; }).join('') + '</tbody></table></div></details>';
+    }).join('');
+  }
+
   function graph() {
-    var lanes = [], W = 22, colors = ['var(--accent)', 'var(--dev)', 'var(--uat)', 'var(--prod)', 'var(--bad)'];
+    var lanes = [], W = 24, colors = ['var(--accent)', 'var(--dev)', 'var(--uat)', 'var(--prod)', 'var(--bad)'];
     var rows = D.commits.map(function (c) {
       var before = lanes.slice(), x = lanes.indexOf(c.hash);
       if (x < 0) { x = lanes.indexOf(null); if (x < 0) x = lanes.length; lanes[x] = c.hash; }
@@ -123,48 +186,44 @@ summary{cursor:pointer;font-weight:600;overflow-wrap:anywhere}
       before.forEach(function (h, i) { if (h === c.hash) segs.push([i, 0, x, 50]); });
       lanes.forEach(function (h, i) { if (h === c.hash && i !== x) lanes[i] = null; });
       lanes[x] = null;
-      c.parents.forEach(function (p, n) {
-        var at = lanes.indexOf(p);
-        if (at < 0) { at = n === 0 ? x : lanes.indexOf(null); if (at < 0) at = lanes.length; lanes[at] = p; }
-        segs.push([x, 50, at, 100]);
-      });
+      c.parents.forEach(function (p, n) { var at = lanes.indexOf(p); if (at < 0) { at = n === 0 ? x : lanes.indexOf(null); if (at < 0) at = lanes.length; lanes[at] = p; } segs.push([x, 50, at, 100]); });
       before.forEach(function (h, i) { if (h && h !== c.hash && lanes[i] === h) segs.push([i, 0, i, 100]); });
       return { c: c, x: x, segs: segs };
     });
-    var width = Math.max(1, rows.reduce(function (m, r) { return Math.max.apply(null, [m, r.x + 1].concat(r.segs.map(function (s) { return Math.max(s[0], s[2]) + 1; }))); }, 1)) * W;
+    var width = rows.reduce(function (m, r) { return r.segs.reduce(function (k, s) { return Math.max(k, s[0] + 1, s[2] + 1); }, Math.max(m, r.x + 1)); }, 1) * W;
     var px = function (i) { return i * W + W / 2; };
     return rows.map(function (r) {
-      var c = r.c, svg = '<svg width="' + width + '" viewBox="0 0 ' + width + ' 100" preserveAspectRatio="none" aria-hidden="true" style="height:auto">' +
-        r.segs.map(function (s) { return '<line x1="' + px(s[0]) + '" y1="' + s[1] + '" x2="' + px(s[2]) + '" y2="' + s[3] + '" stroke="' + colors[Math.max(s[0], s[2]) % colors.length] + '" stroke-width="3" vector-effect="non-scaling-stroke"/>'; }).join('') +
-        '<line x1="' + px(r.x) + '" y1="50" x2="' + (px(r.x) + .01) + '" y2="50" stroke="' + colors[r.x % colors.length] + '" stroke-width="' + (c.parents.length > 1 ? 18 : 13) + '" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>';
-      var labels = D.tags.filter(function (t) { return t.hash === c.hash; }).map(function (t) { return '<span class="tag">' + esc(t.name) + '</span>'; }).join('') +
-        D.branches.filter(function (b) { return b.hash === c.hash; }).map(function (b) { return '<span class="tag">' + esc(b.name) + '</span>'; }).join('') +
-        D.environments.filter(function (e) { var v = envOf(e).version; return e.id === 'dev' ? c.hash === D.head : D.tags.some(function (t) { return t.name === v && t.hash === c.hash; }); }).map(function (e) { return '<span class="tag env" style="--c:' + COL[e.id] + '">' + esc(e.name) + ' here</span>'; }).join('');
-      return '<li>' + svg + '<div class="info">' + labels + '<div>' + esc(c.subject) + '</div><div class="muted mono">' + esc(c.hash) + ' · ' + esc(stamp(c.date)) + (c.parents.length > 1 ? ' · merge' : '') + '</div></div></li>';
+      var c = r.c;
+      var svg = '<svg width="' + width + '" viewBox="0 0 ' + width + ' 100" preserveAspectRatio="none" aria-hidden="true">' + r.segs.map(function (s) { return '<line x1="' + px(s[0]) + '" y1="' + s[1] + '" x2="' + px(s[2]) + '" y2="' + s[3] + '" stroke="' + colors[Math.max(s[0], s[2]) % 5] + '" stroke-width="3" vector-effect="non-scaling-stroke"/>'; }).join('') + '<line x1="' + px(r.x) + '" y1="50" x2="' + (px(r.x) + .01) + '" y2="50" stroke="' + colors[r.x % 5] + '" stroke-width="' + (c.parents.length > 1 ? 19 : 14) + '" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>';
+      var labels = D.tags.filter(function (t) { return t.hash === c.hash; }).map(function (t) { return pill('info', 'tag ' + t.name); }).join(' ') + ' ' + D.branches.filter(function (b) { return b.hash === c.hash; }).map(function (b) { return pill('', b.name); }).join(' ') + ' ' +
+        ['dev', 'uat', 'prod'].filter(function (id) { return id === 'dev' ? c.hash === D.head : D.tags.some(function (t) { return t.name === env(id).version && t.hash === c.hash; }); }).map(function (id) { return pill('good', ENV[id][0] + ' is here'); }).join(' ');
+      return '<li>' + svg + '<div class="text"><div>' + labels + '</div><div>' + esc(c.subject) + '</div><div class="muted mono">' + esc(c.hash) + ' · ' + esc(stamp(c.date)) + (c.parents.length > 1 ? ' · merge' : '') + '</div></div></li>';
     }).join('');
   }
   function branches() {
-    return '<section class="panel"><h2>Branches</h2><ul>' + D.branches.map(function (b) { return '<li><span class="mono">' + esc(b.name) + '</span> <span class="muted">' + (b.name === 'main' ? 'the one main branch' : b.ahead + ' ahead, ' + b.behind + ' behind main') + '</span></li>'; }).join('') + '</ul></section>' +
-      '<section class="panel"><h2>Timeline, newest first</h2><ol class="graph">' + graph() + '</ol><div class="muted">Versions released before 24 Dec 2026 are not in this Git history.</div></section>';
+    return '<div class="grid g2"><section class="panel"><h2>Timeline, newest first</h2><ol class="graph">' + graph() + '</ol><div class="muted">Work before 24 Dec 2026 is not in this Git history, so v1.1 has no tag.</div></section><section class="panel" style="align-self:start"><h2>Branches</h2><table><thead><tr><th>Branch</th><th>Ahead</th><th>Behind</th></tr></thead><tbody>' + D.branches.map(function (b) { return '<tr><td class="mono">' + esc(b.name) + '</td><td>' + b.ahead + '</td><td>' + b.behind + '</td></tr>'; }).join('') + '</tbody></table><h3>Rule</h3><div class="muted">One long-lived branch, main. Short branches for each work item. Releases are tags, not branches.</div></section></div>';
   }
 
-  function releases() {
-    return D.releases.map(function (r) {
-      var list = function (title, a) { return a.length ? '<h3>' + title + '</h3><ul>' + a.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : ''; };
-      var steps = D.environments.map(function (e) {
-        var live = e.id !== 'dev' && envOf(e).version === r.tag, when = r.dates[e.id] || (live ? envOf(e).since : '');
-        return '<div class="step' + (when ? ' done' : '') + '" style="--c:' + COL[e.id] + '"><b>' + esc(e.name) + '</b><br><span class="muted">' + (when ? esc(day(when)) : 'not yet') + '</span></div>';
-      }).join('');
-      return '<article class="panel"><h2><span class="tag">' + esc(r.tag) + '</span> ' + esc(r.title) + '</h2><div class="steps">' + steps + '</div>' + list('New', r['new']) + list('Improved', r.improved) + list('Not yet tested', r.untested) + '</article>';
+  function quality() {
+    var lists = Object.keys(D.checks).map(function (k) {
+      var list = D.checks[k], done = list.filter(function (x) { return saved.ticks[k + ':' + x]; }).length;
+      return '<section class="panel"><h2>' + (k === 'uat' ? 'UAT sign-off' : 'Production go-live') + ' · ' + done + ' of ' + list.length + '</h2><div class="meter"><i style="width:' + Math.round(done * 100 / list.length) + '%"></i></div>' + list.map(function (x, i) { return '<label class="check"><input type="checkbox" id="' + k + i + '" data-tick="' + esc(k + ':' + x) + '"' + (saved.ticks[k + ':' + x] ? ' checked' : '') + '><span>' + esc(x) + '</span></label>'; }).join('') + '</section>';
     }).join('');
+    return '<div class="grid g2">' + lists + '</div><section class="panel scroll" style="padding:0"><table><thead><tr><th>Level</th><th>Open risk</th><th>What to do</th></tr></thead><tbody>' + D.risks.map(function (r) { return '<tr><td>' + pill(r.level === 'High' ? 'bad' : r.level === 'Medium' ? 'warn' : '', r.level) + '</td><td>' + esc(r.title) + '</td><td>' + esc(r.action) + '</td></tr>'; }).join('') + '</tbody></table></section>';
   }
 
-  var current = function () { var h = location.hash.slice(1); return TABS.some(function (t) { return t[0] === h; }) ? h : 'environments'; };
+  var VIEWS = { overview: overview, work: work, environments: environments, releases: releases, changes: changes, branches: branches, quality: quality };
+  var current = function () { var h = location.hash.slice(1); return VIEWS[h] ? h : 'overview'; };
   function render() {
-    head();
-    var on = current();
-    $('tabs').innerHTML = TABS.map(function (t) { return '<button type="button" role="tab" id="tab-' + t[0] + '" data-tab="' + t[0] + '" aria-selected="' + (t[0] === on) + '">' + t[1] + '</button>'; }).join('');
-    $('view').innerHTML = { environments: environments, changes: changes, branches: branches, releases: releases }[on]();
+    var on = current(), tab = TABS.filter(function (t) { return t[0] === on; })[0];
+    var counts = { work: D.items.length, releases: D.releases.length, changes: D.commits.length, quality: D.risks.length };
+    $('tabs').innerHTML = TABS.map(function (t) { return '<button type="button" role="tab" id="tab-' + t[0] + '" data-tab="' + t[0] + '" aria-selected="' + (t[0] === on) + '"><span>' + t[1] + '</span>' + (counts[t[0]] ? '<b>' + counts[t[0]] + '</b>' : '') + '</button>'; }).join('');
+    $('title').textContent = tab[1];
+    $('sub').textContent = tab[2];
+    $('made').textContent = 'Data from ' + stamp(D.made) + (note ? ' · ' + note : '');
+    var t = D.tests, loose = unreleased().length;
+    $('health').innerHTML = pill(t.fail || !t.pass ? 'bad' : 'good', t.pass + ' tests passed' + (t.fail ? ', ' + t.fail + ' failed' : '')) + pill(D.uncommitted ? 'warn' : 'good', D.uncommitted ? many(D.uncommitted, 'uncommitted file') : 'Everything committed') + pill(D.ahead || D.behind ? 'warn' : 'good', D.ahead || D.behind ? D.ahead + ' to push, ' + D.behind + ' to pull' : 'GitHub matches local') + pill(loose ? 'warn' : 'good', loose ? many(loose, 'change') + ' not in a release' : 'No unreleased changes') + pill('', many(D.prs.length, 'pull request'));
+    $('view').innerHTML = VIEWS[on]();
   }
 
   async function load() {
@@ -174,22 +233,24 @@ summary{cursor:pointer;font-weight:600;overflow-wrap:anywhere}
       if (s.exists && s.data().made > D.made) D = JSON.parse(s.data().json);
       var st = await db.doc('board/status').get();
       if (st.exists) saved = JSON.parse(st.data().json);
-      note = 'Checked just now';
-    } catch (e) { note = 'Could not load saved data'; }
+      note = 'checked just now';
+    } catch (e) { note = 'could not load saved data'; }
     render();
   }
   async function save() {
     if (!db) return;
-    try { await db.doc('board/status').set({ json: JSON.stringify(saved) }); note = 'Saved'; } catch (e) { note = 'Not saved. Only the owner or an editor can change this'; }
+    try { await db.doc('board/status').set({ json: JSON.stringify(saved) }); note = 'saved'; } catch (e) { note = 'not saved: only the owner or an editor can change this'; }
     render();
   }
-
   document.addEventListener('click', function (e) {
     var t = e.target.closest('[data-tab]'), s = e.target.closest('[data-set]');
-    if (t) { history.replaceState(null, '', '#' + t.dataset.tab); render(); }
+    if (t) { history.replaceState(null, '', '#' + t.dataset.tab); render(); window.scrollTo(0, 0); }
     if (s) { saved.env[s.dataset.set] = { version: s.dataset.v, since: new Date().toISOString().slice(0, 10) }; render(); save(); }
   });
+  var apply = function (e) { var k = e.target.dataset && e.target.dataset.f; if (!k) return; filter[k] = e.target.value; $('rows').innerHTML = workRows(); };
+  document.addEventListener('input', apply);
   document.addEventListener('change', function (e) {
+    apply(e);
     var k = e.target.dataset && e.target.dataset.tick;
     if (!k) return;
     saved.ticks[k] = e.target.checked;
@@ -199,7 +260,7 @@ summary{cursor:pointer;font-weight:600;overflow-wrap:anywhere}
   window.addEventListener('hashchange', render);
   try { saved = JSON.parse(localStorage.getItem('smm-board')) || saved; } catch (x) { /* start empty */ }
   render();
-  if (window.claude && window.claude.use) window.claude.use('db').then(function (d) { db = d; if (d) load(); });
+  if (window.claude && window.claude.use) window.claude.use('db').then(function (d) { db = d; if (d) { load(); } });
 })();
 </script>
 </body>

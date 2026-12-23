@@ -1,19 +1,271 @@
 {
   "environments": [
-    { "id": "dev", "name": "Dev", "where": "Your computer", "address": "http://192.168.1.2:3000", "data": "Test menus in store-app/data", "login": "Code shown on screen", "settings": ["store-app/.env"], "version": "latest main", "since": "" },
-    { "id": "uat", "name": "UAT", "where": "Hostinger", "address": "https://www.pulpyfi.com", "data": "Test data, kept in a folder outside the app", "login": "Passcode, then code on screen", "settings": ["NODE_ENV=production", "BASE_URL=https://www.pulpyfi.com", "ACCESS_CODE (your passcode)", "TEST_MODE=0", "ADMIN_CODE (your secret)", "GOOGLE_VISION_API_KEY", "ANTHROPIC_API_KEY"], "version": "v1.1", "since": "2026-12-19" },
-    { "id": "prod", "name": "Production", "where": "AWS or Google Cloud, Mumbai (not set up)", "address": "", "data": "Postgres with daily backups", "login": "Real SMS", "settings": ["DATABASE_URL", "MSG91_AUTH_KEY, MSG91_TEMPLATE_ID", "RAZORPAY_* (when charging)", "No ACCESS_CODE, TEST_MODE or POPULAR_MIN"], "version": "", "since": "" }
+    {
+      "id": "dev",
+      "name": "Dev",
+      "where": "Your computer",
+      "address": "http://192.168.1.2:3000",
+      "data": "Test menus in store-app/data",
+      "login": "Code shown on screen",
+      "settings": [
+        "store-app/.env"
+      ],
+      "version": "latest main",
+      "since": ""
+    },
+    {
+      "id": "uat",
+      "name": "UAT",
+      "where": "Hostinger",
+      "address": "https://www.pulpyfi.com",
+      "data": "Test data, kept in a folder outside the app",
+      "login": "Passcode, then code on screen",
+      "settings": [
+        "NODE_ENV=production",
+        "BASE_URL=https://www.pulpyfi.com",
+        "ACCESS_CODE (your passcode)",
+        "TEST_MODE=0",
+        "ADMIN_CODE (your secret)",
+        "GOOGLE_VISION_API_KEY",
+        "ANTHROPIC_API_KEY"
+      ],
+      "version": "v1.1",
+      "since": "2026-12-19"
+    },
+    {
+      "id": "prod",
+      "name": "Production",
+      "where": "AWS or Google Cloud, Mumbai (not set up)",
+      "address": "",
+      "data": "Postgres with daily backups",
+      "login": "Real SMS",
+      "settings": [
+        "DATABASE_URL",
+        "MSG91_AUTH_KEY, MSG91_TEMPLATE_ID",
+        "RAZORPAY_* (when charging)",
+        "No ACCESS_CODE, TEST_MODE or POPULAR_MIN"
+      ],
+      "version": "",
+      "since": ""
+    }
   ],
   "checks": {
-    "uat": ["Upload scrollmymenu-v1.2.zip in Hostinger", "Set the UAT settings", "Landing page shows v1.2", "A menu is still there after a redeploy", "Tested on an Android phone", "Tested on an iPhone", "3 to 5 friendly stores set up without help"],
-    "prod": ["UAT passed", "Domain chosen", "Cloud server and Postgres set up", "Real SMS working", "Legal pages reviewed", "Short test round on the cloud setup"]
+    "uat": [
+      "Upload scrollmymenu-v1.2.zip in Hostinger",
+      "Set the UAT settings",
+      "Landing page shows v1.2",
+      "A menu is still there after a redeploy",
+      "Tested on an Android phone",
+      "Tested on an iPhone",
+      "3 to 5 friendly stores set up without help"
+    ],
+    "prod": [
+      "UAT passed",
+      "Domain chosen",
+      "Cloud server and Postgres set up",
+      "Real SMS working",
+      "Legal pages reviewed",
+      "Short test round on the cloud setup"
+    ]
   },
   "releases": [
-    { "tag": "v1.2", "title": "One-screen store app", "dates": { "dev": "2026-12-24", "uat": "", "prod": "" },
-      "new": ["Menu is the home screen, with category tabs you can tap or swipe", "Reorder items by dragging", "Three labels for any kind of store: Bestseller, New, Recommended", "View and QR buttons; offers, ratings, insights, shop, plan and account under More", "One-command build and automatic tests on GitHub"],
-      "improved": ["Prices are in rupees", "Arrow keys work on the customer menu on a computer", "Back button works during login and new upload", "Folders renamed: customer-menu, store-app, docs"],
-      "untested": ["Real SMS (MSG91)", "Real payments (Razorpay)", "Hosted Postgres database", "Touch dragging and swiping on a real phone"] },
-    { "tag": "v1.1", "title": "First private release", "dates": { "dev": "2026-12-19", "uat": "2026-12-19", "prod": "" },
-      "new": ["Upload a menu photo or PDF and get a QR code", "Deployed to pulpyfi.com behind a passcode"], "improved": [], "untested": [] }
+    {
+      "tag": "v1.2",
+      "title": "One-screen store app",
+      "dates": {
+        "dev": "2026-12-24",
+        "uat": "",
+        "prod": ""
+      },
+      "new": [
+        "Menu is the home screen, with category tabs you can tap or swipe",
+        "Reorder items by dragging",
+        "Three labels for any kind of store: Bestseller, New, Recommended",
+        "View and QR buttons; offers, ratings, insights, shop, plan and account under More",
+        "One-command build and automatic tests on GitHub"
+      ],
+      "improved": [
+        "Prices are in rupees",
+        "Arrow keys work on the customer menu on a computer",
+        "Back button works during login and new upload",
+        "Folders renamed: customer-menu, store-app, docs"
+      ],
+      "untested": [
+        "Real SMS (MSG91)",
+        "Real payments (Razorpay)",
+        "Hosted Postgres database",
+        "Touch dragging and swiping on a real phone"
+      ]
+    },
+    {
+      "tag": "v1.1",
+      "title": "First private release",
+      "dates": {
+        "dev": "2026-12-19",
+        "uat": "2026-12-19",
+        "prod": ""
+      },
+      "new": [
+        "Upload a menu photo or PDF and get a QR code",
+        "Deployed to pulpyfi.com behind a passcode"
+      ],
+      "improved": [],
+      "untested": []
+    }
+  ],
+  "items": [
+    {
+      "id": "SMM-101",
+      "title": "Upload a menu photo or PDF and get a QR code",
+      "type": "Feature",
+      "area": "Store app",
+      "release": "v1.1"
+    },
+    {
+      "id": "SMM-102",
+      "title": "Customer menu as a swipe reel behind a QR code",
+      "type": "Feature",
+      "area": "Customer menu",
+      "release": "v1.1"
+    },
+    {
+      "id": "SMM-103",
+      "title": "Private hosting on pulpyfi.com behind a passcode",
+      "type": "Chore",
+      "area": "Platform",
+      "release": "v1.1"
+    },
+    {
+      "id": "SMM-201",
+      "title": "One-screen store app with category tabs and swipe",
+      "type": "Feature",
+      "area": "Store app",
+      "release": "v1.2"
+    },
+    {
+      "id": "SMM-202",
+      "title": "Drag to reorder items",
+      "type": "Feature",
+      "area": "Store app",
+      "release": "v1.2"
+    },
+    {
+      "id": "SMM-203",
+      "title": "Offers, ratings, insights, shop, plan and account under More",
+      "type": "Feature",
+      "area": "Store app",
+      "release": "v1.2"
+    },
+    {
+      "id": "SMM-204",
+      "title": "Search, filter, my list, offers and star ratings for customers",
+      "type": "Feature",
+      "area": "Customer menu",
+      "release": "v1.2"
+    },
+    {
+      "id": "SMM-205",
+      "title": "Three generic labels: Bestseller, New, Recommended",
+      "type": "Improvement",
+      "area": "Store app",
+      "release": "v1.2"
+    },
+    {
+      "id": "SMM-206",
+      "title": "Rupee-only price box",
+      "type": "Improvement",
+      "area": "Store app",
+      "release": "v1.2"
+    },
+    {
+      "id": "SMM-207",
+      "title": "Back button, keyboard and wide-screen usability fixes",
+      "type": "Fix",
+      "area": "Store app",
+      "release": "v1.2"
+    },
+    {
+      "id": "SMM-208",
+      "title": "Arrow keys on the customer menu on a computer",
+      "type": "Fix",
+      "area": "Customer menu",
+      "release": "v1.2"
+    },
+    {
+      "id": "SMM-209",
+      "title": "Database, SMS, payments and legal pages (built, not yet tried live)",
+      "type": "Feature",
+      "area": "Platform",
+      "release": "v1.2"
+    },
+    {
+      "id": "SMM-210",
+      "title": "Folder reorganisation, one-command build, tests on GitHub",
+      "type": "Chore",
+      "area": "Platform",
+      "release": "v1.2"
+    },
+    {
+      "id": "SMM-301",
+      "title": "Release board for tracking environments and releases",
+      "type": "Chore",
+      "area": "Platform",
+      "release": ""
+    }
+  ],
+  "proposed": [
+    {
+      "id": "SMM-401",
+      "title": "Sold out today, back automatically tomorrow",
+      "type": "Feature",
+      "area": "Store app",
+      "release": ""
+    },
+    {
+      "id": "SMM-402",
+      "title": "Scan to add new items to an existing menu",
+      "type": "Feature",
+      "area": "Store app",
+      "release": ""
+    },
+    {
+      "id": "SMM-403",
+      "title": "Change many prices at once",
+      "type": "Improvement",
+      "area": "Store app",
+      "release": ""
+    }
+  ],
+  "risks": [
+    {
+      "level": "High",
+      "title": "Login code shows on screen until real SMS is set up",
+      "action": "Give the passcode only to trusted testers. Add MSG91 before real stores."
+    },
+    {
+      "level": "High",
+      "title": "Redeploy could wipe menus without NODE_ENV=production",
+      "action": "Set it, then redeploy once and check the menu is still there."
+    },
+    {
+      "level": "Medium",
+      "title": "SMS, payments and hosted database never tried for real",
+      "action": "Test each before production."
+    },
+    {
+      "level": "Medium",
+      "title": "Swipe and drag not tried on a real phone",
+      "action": "Cover in UAT on Android and iPhone."
+    },
+    {
+      "level": "Medium",
+      "title": "Anthropic key has an expiry date",
+      "action": "Check it in the Anthropic console so menu reading does not stop."
+    },
+    {
+      "level": "Low",
+      "title": "Store data and keys exist only on one computer for Dev",
+      "action": "Copy store-app/data and .env somewhere safe."
+    }
   ]
 }
