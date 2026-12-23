@@ -19,7 +19,7 @@
 
 ## Keep the owner app's copy of the page in step
 
-The owner app serves the customer page from `5_Owner_Web_App/public/diner-template.html`. After every rebuild of the page, copy `3_Latest_Build_Ready_To_Publish/index.html` over it and restart the owner app (it reads the file once).
+The owner app serves the customer page from `5_Owner_Web_App/public/diner-template.html`. `npm run build` copies the new page there by itself; restart the owner app to see it. Tests run on GitHub on every push (`.github/workflows/test.yml`).
 
 ## Deploy (only when you say "deploy")
 

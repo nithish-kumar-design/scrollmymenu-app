@@ -1,0 +1,23 @@
+# Runs the store app's tests on every push, so broken code is noticed at once.
+name: Tests
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  store-app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: 5_Owner_Web_App
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: 5_Owner_Web_App/package-lock.json
+      - run: npm ci
+      - run: npm test
