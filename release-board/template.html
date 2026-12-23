@@ -118,7 +118,7 @@ summary{cursor:pointer;font-weight:600;overflow-wrap:anywhere}
     else h += '<div class="alert" style="border-color:var(--prod)"><b>UAT is up to date with ' + esc(r.tag) + '.</b> Next step: finish the UAT checklist under Checks and risks.</div>';
     h += '<div class="grid g3">' + ['dev', 'uat', 'prod'].map(function (id) {
       var e = env(id);
-      return '<section class="panel env" style="--c:' + ENV[id][1] + '"><h2>' + ENV[id][0] + '</h2><div class="ver">' + esc(id === 'dev' ? D.head : e.version || 'Not live') + '</div><div class="muted">' + esc(e.where) + (e.since ? ' · since ' + esc(day(e.since)) : '') + '</div><div style="margin-top:8px">' + pill(id === 'prod' && !e.version ? '' : 'good', id === 'dev' ? 'Active' : e.version ? 'Live' : 'Not set up') + '</div></section>';
+      return '<section class="panel env" style="--c:' + ENV[id][1] + '"><h2>' + ENV[id][0] + '</h2><div class="ver">' + esc(id === 'dev' ? 'main' : e.version || 'Not live') + '</div><div class="muted">' + esc(e.where) + (id === 'dev' ? ' · at ' + esc(D.head) : '') + (e.since ? ' · since ' + esc(day(e.since)) : '') + '</div><div style="margin-top:8px">' + pill(id === 'prod' && !e.version ? '' : 'good', id === 'dev' ? 'Active' : e.version ? 'Live' : 'Not set up') + '</div></section>';
     }).join('') + '</div>';
     var cols = [['dev', 'In development', 'Not in a release yet', 'var(--dev)'], ['ready', 'Ready for UAT', 'Released, not deployed', 'var(--accent)'], ['uat', 'In UAT', 'Being tested', 'var(--uat)'], ['prod', 'In production', 'Live for customers', 'var(--prod)']];
     h += '<h2>Delivery pipeline</h2><div class="grid g4">' + cols.map(function (c) {
