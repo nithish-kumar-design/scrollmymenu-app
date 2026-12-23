@@ -37,6 +37,8 @@ cd store-app && node tools/make-package.js v1.2     # writes _deploy/scrollmymen
 ```
 UAT settings: `NODE_ENV=production` (keeps menus outside the app folder, so a redeploy does not wipe them),
 `BASE_URL=https://www.pulpyfi.com`, `ACCESS_CODE`, `TEST_MODE=0`, `ADMIN_CODE`, and the two reading keys.
+GitHub does the same for every tag (`.github/workflows/release.yml`): it tests the tagged code, builds the package and
+attaches it to the release page. Download that file for UAT, and later use the same one for production.
 To roll back, upload the previous release's package. Keep the old zips.
 
 ## Private test on a public address

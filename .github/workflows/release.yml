@@ -1,0 +1,40 @@
+# For every release tag: run the tests on exactly that code, build the upload package and attach it to a GitHub release.
+# UAT and production then use this same file. It can also be run by hand for an existing tag (Actions > Release > Run workflow).
+name: Release
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing release tag, for example v1.2'
+        required: true
+permissions:
+  contents: write
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref_name }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: store-app/package-lock.json
+      - run: npm ci
+        working-directory: store-app
+      - run: npm test
+        working-directory: store-app
+      - run: node tools/make-package.js "$TAG"
+        working-directory: store-app
+      - name: Publish the package on the release page
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Release $TAG" --generate-notes --verify-tag
+          gh release upload "$TAG" "_deploy/scrollmymenu-$TAG.zip" --clobber
