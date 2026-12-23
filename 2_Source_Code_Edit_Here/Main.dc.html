@@ -1,0 +1,1185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0F0E0C">
+<title>ScrollMyMenu</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=DM+Sans:wght@400;500;600;700&family=Righteous&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#0F0E0C;overscroll-behavior:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+:root{--ac:#FFD24A;--hdr:calc(var(--sa-top) + 32px);--sa-top:min(env(safe-area-inset-top,0px),44px);--sa-right:min(env(safe-area-inset-right,0px),40px);--sa-bottom:min(env(safe-area-inset-bottom,0px),28px);--sa-left:min(env(safe-area-inset-left,0px),40px)}
+@keyframes bob{0%,100%{transform:translateY(2px);opacity:.5}50%{transform:translateY(-3px);opacity:1}}
+.chev svg{animation:bob 1.6s ease-in-out infinite}
+button{font-family:inherit;cursor:pointer}
+.noscroll{scrollbar-width:none}
+.noscroll::-webkit-scrollbar{display:none}
+/* Zones: the photo is full-bleed at the top; the text zone and the action band are fixed at the bottom. */
+.fxd{--pt:min(max(min(100cqw,560px),calc(100cqh - 204px)),76cqh);--tz:150px}
+.fx-photo{position:absolute;left:0;right:0;top:0;height:var(--pt);overflow:hidden}
+.mono{position:absolute;left:0;right:0;top:calc(var(--hdr) + 70px);bottom:60px;display:flex;align-items:center;justify-content:center}
+.ring{width:min(54cqw,220px);height:min(54cqw,220px);border-radius:50%;box-shadow:inset 0 0 0 2px rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-family:'Bricolage Grotesque','DM Sans',system-ui,sans-serif;font-weight:800;font-size:min(20cqw,88px);letter-spacing:.02em;color:rgba(255,255,255,.4);background:radial-gradient(circle,rgba(255,255,255,.08),rgba(255,255,255,0) 70%)}
+.band button:active{transform:scale(.96)}
+.band button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#tabs button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#tabs button:active{transform:scale(.94)}
+@container (max-height:600px){
+.band button{height:44px!important}
+.iz{gap:8px!important}
+}
+/* Landscape phone: picture on the left, words and buttons on the right. */
+@container (max-height:520px) and (min-aspect-ratio:5/4){
+.fx-col{width:min(100%,920px)!important}
+.fx-photo{left:max(14px, var(--sa-left))!important;right:auto!important;top:calc(var(--hdr) + 52px)!important;bottom:14px!important;height:auto!important;width:calc(100cqh - 98px - var(--sa-top))!important;border-radius:18px}
+.fx-photo .grad{display:none}
+.mono{top:0!important;bottom:0!important}
+.ring{width:min(70%,160px)!important;height:min(70%,160px)!important;font-size:48px!important}
+.iz{left:calc(max(14px, var(--sa-left)) + 100cqh - 98px - var(--sa-top) + 22px)!important;top:calc(var(--hdr) + 52px)!important;padding-left:0!important;padding-bottom:14px!important}
+.tx{height:auto!important;flex:1 1 0!important;min-height:0!important}
+}
+@media (orientation:landscape) and (max-height:520px){
+.hdr{gap:2px!important}
+.hdr>div{width:min(100%,920px)!important}
+#tabsbar{background:#0F0E0C!important;height:52px!important}
+.hdr{background:#0F0E0C!important;text-shadow:none!important}
+.scrim{display:none!important}
+}
+@keyframes rise{0%{transform:translateY(26px);opacity:0}100%{transform:none;opacity:1}}
+@keyframes settle{0%{transform:scale(1.16);opacity:.4}100%{transform:scale(1.04);opacity:1}}
+@keyframes lift{0%{transform:scale(.9);opacity:0}100%{transform:none;opacity:1}}
+.cv-anim section:not(.live) .fx-t1,.cv-anim section:not(.live) .fx-t2,.cv-anim section:not(.live) .fx-t3,.cv-anim section:not(.live) .fx-t4{opacity:0}
+.cv-anim section.live .fx-t1{animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
+.cv-anim section.live .fx-t2{animation:rise .5s cubic-bezier(.2,.8,.2,1) .07s both}
+.cv-anim section.live .fx-t3{animation:rise .5s cubic-bezier(.2,.8,.2,1) .14s both}
+.cv-anim section.live .fx-t4{animation:rise .5s cubic-bezier(.2,.8,.2,1) .21s both}
+.cv-anim section.live .fx-img{animation:settle .8s cubic-bezier(.2,.8,.2,1) both}
+.cv-anim section.live .fx-ph{animation:lift .55s cubic-bezier(.2,.8,.2,1) both}
+@keyframes burst{0%{transform:translate(-50%,-50%) rotate(var(--r)) scale(0);opacity:0}14%{transform:translate(-50%,-50%) rotate(var(--r)) scale(1.25);opacity:1}28%{transform:translate(-50%,-50%) rotate(var(--r)) scale(.96);opacity:1}70%{transform:translate(-50%,-50%) rotate(var(--r)) scale(1);opacity:1}100%{transform:translate(-50%,-92%) rotate(var(--r)) scale(1.12);opacity:0}}
+.burst{position:absolute;left:0;top:0;animation:burst .9s cubic-bezier(.2,.8,.3,1) both}
+@keyframes spk{0%{transform:translate(-50%,-50%) scale(0);opacity:0}20%{opacity:1;transform:translate(calc(-50% + var(--dx)*.45),calc(-50% + var(--dy)*.45)) scale(1)}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.2)}}
+.spk{position:absolute;left:0;top:0;width:9px;height:9px;border-radius:50%;animation:spk .6s ease-out var(--d) both}
+@keyframes bump{0%{transform:scale(1)}40%{transform:scale(1.32)}100%{transform:scale(1)}}
+.bump{animation:bump .32s ease-out}
+@keyframes pop{0%{transform:scale(.7)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
+.pop{animation:pop .3s ease-out}
+@keyframes sheetUp{from{transform:translateY(28px);opacity:0}to{transform:translateY(0);opacity:1}}
+.sheetUp{animation:sheetUp .28s cubic-bezier(.2,.9,.3,1)}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.fadeIn{animation:fadeIn .2s ease-out}
+@keyframes phShim{to{transform:translateX(100%)}}
+@keyframes phPulse{0%,100%{opacity:.5;transform:scale(1)}50%{opacity:.85;transform:scale(1.04)}}
+.phld{position:absolute;left:0;right:0;top:0;bottom:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.phld svg{width:34%;height:34%;animation:phPulse 1.6s ease-in-out infinite;opacity:.5}
+.phld::after{content:'';position:absolute;left:0;right:0;top:0;bottom:0;background:linear-gradient(110deg,rgba(255,255,255,0) 30%,rgba(255,255,255,.12) 50%,rgba(255,255,255,0) 70%);transform:translateX(-100%);animation:phShim 1.5s ease-in-out infinite}
+@keyframes hintIn{from{opacity:0}to{opacity:1}}
+.hintIn{animation:hintIn .45s ease-out both}
+.hdot{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:rgba(255,255,255,.92);box-shadow:0 0 0 8px rgba(255,255,255,.22),0 8px 26px rgba(0,0,0,.4)}
+@keyframes hUp{0%{transform:translateY(70px) scale(1);opacity:0}16%{transform:translateY(70px) scale(.88);opacity:1}72%{transform:translateY(-48px) scale(.88);opacity:1}100%{transform:translateY(-62px) scale(1);opacity:0}}
+@keyframes hSide{0%{transform:translateX(62px) scale(1);opacity:0}16%{transform:translateX(62px) scale(.88);opacity:1}72%{transform:translateX(-62px) scale(.88);opacity:1}100%{transform:translateX(-76px) scale(1);opacity:0}}
+@keyframes hTap{0%,100%{transform:scale(1)}12%{transform:scale(.78)}26%{transform:scale(1)}40%{transform:scale(.78)}54%{transform:scale(1)}}
+@keyframes hRip{0%,8%{transform:scale(.5);opacity:0}12%{opacity:.6}55%,100%{transform:scale(2.3);opacity:0}}
+@keyframes hCh{0%,100%{opacity:.25}50%{opacity:1}}
+.hUp{animation:hUp 1.6s cubic-bezier(.4,0,.2,1) infinite}
+.hSide{animation:hSide 1.6s cubic-bezier(.4,0,.2,1) infinite}
+.hTap{animation:hTap 1.6s ease-in-out infinite}
+.hrip{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;border:3px solid #fff;animation:hRip 1.6s ease-out infinite}
+.hch1{animation:hCh 1.6s ease-in-out infinite}
+.hch2{animation:hCh 1.6s ease-in-out .25s infinite}
+@media (prefers-reduced-motion: reduce){.chev svg{animation:none!important}.phld svg,.phld::after{animation:none!important}.hdot,.hrip,.hch1,.hch2,.hintIn{animation:none!important}.fx-t1,.fx-t2,.fx-t3,.fx-t4,.fx-img,.fx-ph,.pop,.burst,.spk,.bump,.sheetUp,.fadeIn{animation:none!important}.cv-anim section:not(.live) .fx-t1,.cv-anim section:not(.live) .fx-t2,.cv-anim section:not(.live) .fx-t3,.cv-anim section:not(.live) .fx-t4{opacity:1!important}}
+.prow{display:flex;flex-wrap:wrap;align-content:flex-start;align-items:center;column-gap:8px;row-gap:12px;height:29px;overflow:hidden;min-width:0}
+.prow .pr{min-width:0;max-width:100%;height:29px;margin-right:2px}
+.badge{flex:none;height:22px;line-height:20px;box-sizing:border-box;padding:0 10px;border-radius:11px;border:1px solid rgba(255,255,255,.5);color:#fff;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap}
+.tags.in,.srch.in,.flt.in,.rv.in{position:absolute}
+.srchb.on{color:var(--ac)}
+.ftag{height:34px;padding:0 14px;border-radius:17px;background:var(--ac);color:#17120A;font-size:12px;font-weight:800;line-height:1;letter-spacing:.05em;text-transform:uppercase;white-space:pre}
+.flt{position:fixed;inset:0;z-index:11;display:flex;align-items:flex-end;justify-content:center;background:rgba(6,5,4,.64);font-family:'DM Sans',system-ui,-apple-system,'Segoe UI',Roboto,'Noto Sans',sans-serif}
+.fcard{width:min(100%,560px);max-height:75%;display:flex;flex-direction:column;box-sizing:border-box;padding:18px 20px calc(var(--sa-bottom) + 14px);border-radius:26px 26px 0 0;background:#1B1916;color:#F5F1EA}
+.fcard h2{margin:0 0 6px;font:800 20px/1.3 'Bricolage Grotesque','DM Sans',system-ui,sans-serif}
+.fl{min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.fl button{display:flex;width:100%;min-height:50px;align-items:center;justify-content:space-between;gap:12px;padding:0 14px;border:0;border-radius:14px;background:transparent;color:inherit;font-family:inherit;font-size:16px;font-weight:700;text-align:start;cursor:pointer}
+.fl button small{font-size:13px;font-weight:600;color:rgba(255,255,255,.5)}
+.fl button[aria-pressed=true]{background:var(--ac);color:#17120A}.fl button[aria-pressed=true] small{color:#17120A}
+.tags{position:fixed;left:max(14px,var(--sa-left));right:max(14px,var(--sa-right));top:calc(var(--hdr) + 56px);z-index:6;display:flex;flex-wrap:wrap;align-items:center;gap:8px;pointer-events:none}
+.tags>button{pointer-events:auto;position:relative;border:0;cursor:pointer;font-family:'DM Sans',system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+.tags>button::after{content:"";position:absolute;inset:-6px}
+.rail{position:absolute;right:max(8px,var(--sa-right),calc((100% - 560px) / 2 + 8px));bottom:calc(var(--sa-bottom) + 14px);z-index:5;display:flex;flex-direction:column;gap:14px}
+.rail .dot{position:absolute;top:8px;right:8px;width:10px;height:10px;border-radius:50%;background:var(--ac);border:2px solid #17120A}
+.of{padding:14px 0;border-bottom:1px solid rgba(255,255,255,.1)}.of:last-child{border-bottom:0}.of p{margin:0;font-size:17px;font-weight:700;line-height:1.4;overflow-wrap:anywhere}.of small{display:block;margin-top:4px;font-size:13px;color:rgba(255,255,255,.55)}
+.fcard .ofx{margin-top:10px;min-height:52px;border:0;border-radius:26px;background:var(--ac);color:#17120A;font-family:inherit;font-size:16px;font-weight:700;cursor:pointer}
+.rail button{position:relative;width:48px;height:48px;border:0;border-radius:50%;background:transparent;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;filter:drop-shadow(0 1px 3px rgba(0,0,0,.55));transition:transform .1s}
+.rail button:active{transform:scale(.9)}
+.rail button.on{color:var(--ac)}
+.rail button.dim{opacity:.4}
+.tx{padding-right:54px;box-sizing:border-box}
+.rail button.ml{background:var(--ac);color:#17120A;filter:none;box-shadow:0 4px 14px rgba(0,0,0,.45)}
+.rail .cbadge{position:absolute;top:-4px;right:-4px;min-width:22px;height:22px;box-sizing:border-box;padding:0 6px;border-radius:11px;background:#fff;color:#17120A;font:800 12px/22px 'DM Sans',system-ui,sans-serif;text-align:center}
+@media (max-height:640px){.rail{gap:6px}}
+@media (max-height:520px){.rail{gap:0;bottom:calc(var(--sa-bottom) + 6px)}.rail button{height:40px;width:40px}.rail button svg{width:24px;height:24px}}
+button.chev{flex:none;align-self:center;display:flex;align-items:center;justify-content:center;width:64px;height:36px;margin:-10px -54px -2px 0;padding:0;border:0;background:transparent;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.frow{display:flex;gap:10px;width:100%}
+.frow>button{min-width:0;height:56px;border-radius:28px;font-family:inherit;font-size:16px;font-weight:700;cursor:pointer}
+.frow .rateb{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:1px solid rgba(255,255,255,.26);background:transparent;color:#fff;font-size:13px;line-height:1}
+.frow .rateb span{color:var(--ac);font-size:18px;letter-spacing:2px;line-height:1}
+.frow .go{flex:1.1;border:0;background:var(--ac);color:#17120A}
+.rv{position:fixed;inset:0;z-index:12;overflow-y:auto;overscroll-behavior:contain;background:#12110E;color:#F5F1EA;font-family:'DM Sans',system-ui,-apple-system,'Segoe UI',Roboto,'Noto Sans',sans-serif}
+.rv form{width:min(100%,560px);min-height:100%;margin:0 auto;box-sizing:border-box;display:flex;flex-direction:column;gap:22px;padding:calc(var(--sa-top) + 16px) 20px calc(var(--sa-bottom) + 20px);text-align:center}
+.rv .x{align-self:flex-end;flex:none;width:44px;height:44px;border:0;border-radius:50%;background:rgba(255,255,255,.1);color:#fff;font-size:22px;line-height:1;cursor:pointer;margin-bottom:-14px}
+.rv h2{margin:0;font:800 24px/1.3 'Bricolage Grotesque','DM Sans',system-ui,sans-serif;overflow-wrap:anywhere}
+.rv .stars{display:flex;justify-content:center;gap:4px}
+.rv .stars button{width:56px;height:56px;border:0;background:transparent;color:rgba(255,255,255,.3);font-size:44px;line-height:1;cursor:pointer;padding:0}
+.rv .stars button.lit{color:var(--ac)}
+.rv .q{margin:0;display:flex;flex-direction:column;gap:10px}
+.rv .q>b{font-size:16px;line-height:1.35;overflow-wrap:anywhere}
+.rv .opts{display:flex;justify-content:center;flex-wrap:wrap;gap:8px}
+.rv .opts button{min-height:44px;padding:0 20px;border-radius:22px;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer}
+.rv .opts button[aria-pressed=true]{background:var(--ac);border-color:var(--ac);color:#17120A}
+.rv textarea{width:100%;box-sizing:border-box;min-height:76px;resize:vertical;border-radius:16px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);color:#fff;padding:12px 14px;font-family:inherit;font-size:16px}
+.rv .send,.rv .gl{flex:none;min-height:56px;border:0;border-radius:28px;background:var(--ac);color:#17120A;font-family:inherit;font-size:17px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;text-decoration:none}
+.rv .send:disabled{opacity:.45;cursor:default}
+.rv .note{margin:-8px 0 0;font-size:13px;color:rgba(255,255,255,.55)}
+.rv .spacer{flex:1}
+.lg{flex:none;width:22px;height:22px;border-radius:6px;object-fit:cover;margin-right:-6px}
+.srchb{position:relative;flex:none;width:32px;height:32px;margin:-6px -6px -6px -2px;padding:0;border:0;background:transparent;color:#fff;display:flex;align-items:center;justify-content:center;pointer-events:auto;cursor:pointer;filter:drop-shadow(0 1px 6px rgba(0,0,0,.65))}
+.srchb::after{content:"";position:absolute;inset:-7px}
+.srch{position:fixed;inset:0;z-index:11;display:flex;flex-direction:column;background:#12110E;color:#F5F1EA;font-family:'DM Sans',system-ui,-apple-system,'Segoe UI',Roboto,'Noto Sans',sans-serif}
+.srch>div{width:min(100%,560px);margin:0 auto;box-sizing:border-box}
+.srch .top{flex:none;display:flex;gap:8px;align-items:center;padding:calc(var(--sa-top) + 12px) 14px 10px}
+.srch input{flex:1;min-width:0;height:48px;box-sizing:border-box;border-radius:24px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;padding:0 18px;font-family:inherit;font-size:17px;font-weight:600;outline:none;-webkit-appearance:none;appearance:none}
+.srch input::-webkit-search-cancel-button{display:none}
+.srch input:focus{border-color:var(--ac)}
+.srch .x{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:rgba(255,255,255,.1);color:#fff;font-size:22px;line-height:1;cursor:pointer}
+.srch .res{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 20px calc(var(--sa-bottom) + 20px)}
+.srch .res button{display:flex;width:100%;gap:12px;align-items:center;min-height:62px;padding:10px 0;border:0;border-bottom:1px solid rgba(255,255,255,.1);background:transparent;color:inherit;text-align:start;font-family:inherit;cursor:pointer}
+.srch .res .t{flex:1;min-width:0;font-weight:700;font-size:17px;line-height:1.25;overflow-wrap:anywhere}
+.srch .res .c{display:block;font-weight:500;font-size:13px;color:rgba(255,255,255,.55)}
+.srch .res .p{flex:none;max-width:40%;font-weight:800;font-size:17px;color:var(--ac);text-align:end;overflow-wrap:anywhere}
+.srch .res .c b{font-weight:700;color:rgba(255,255,255,.75)}
+.srch .none{padding:32px 0;text-align:center;color:rgba(255,255,255,.62);font-size:15px}
+</style>
+</helmet>
+<div id="cv-root">
+<div id="stage" style="position:fixed;left:0;top:0;right:0;bottom:0;overflow:hidden;background:#0F0E0C;font-family:'DM Sans',system-ui,-apple-system,'Segoe UI',Roboto,'Noto Sans','Helvetica Neue',sans-serif;color:#fff">
+
+<div id="reel-pager" ref="{{setPager}}" onScroll="{{onPager}}" onPointerDown="{{pDown}}" onPointerMove="{{pMove}}" onPointerUp="{{pUp}}" onPointerCancel="{{pUp}}" onClickCapture="{{pClick}}" class="noscroll" style="cursor:grab;user-select:none;-webkit-user-select:none;position:absolute;inset:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;overscroll-behavior-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y">
+<sc-for list="{{panels}}" as="p" hint-placeholder-count="2">
+<div class="noscroll fxc" style="flex:none;width:100%;height:100%;container-type:size;overflow-y:auto;scroll-snap-align:start;scroll-snap-stop:always;scroll-snap-type:y mandatory;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y pan-x">
+<sc-for list="{{p.dishes}}" as="d" hint-placeholder-count="2">
+<section class="fxd" onClick="{{d.tap}}" style="touch-action:manipulation;-webkit-tap-highlight-color:transparent;position:relative;height:100%;overflow:hidden;scroll-snap-align:start;scroll-snap-stop:always;background:{{d.tint}}">
+<div class="fx-col" style="position:relative;width:min(100%,560px);height:100%;margin:0 auto">
+<div class="fx-photo" style="{{d.photoFilter}}background:radial-gradient(circle at 50% 42%,{{d.glowC}} 0,{{d.tint}} 74%)">
+<sc-if value="{{d.hasPhoto}}" hint-placeholder-val="{{ true }}"><div class="phld" aria-hidden="true"><svg viewBox="0 0 200 200" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><rect x="34" y="48" width="132" height="104" rx="16"/><circle cx="76" cy="86" r="11"/><path d="M40 140l40-38 28 26 20-18 32 30"/></svg></div><img class="fx-img" loading="lazy" decoding="async" src="{{d.img}}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(1.04)"></sc-if>
+<sc-if value="{{d.noPhoto}}" hint-placeholder-val="{{ false }}"><div class="mono" aria-hidden="true"><div class="fx-ph ring">{{d.initials}}</div></div></sc-if>
+<div class="grad" style="position:absolute;left:0;right:0;top:0;bottom:0;background:linear-gradient(180deg,{{d.tint0}} 0,{{d.tint0}} 52%,{{d.tint}} 100%)"></div>
+</div>
+<div class="iz" dir="{{d.dir}}" style="position:absolute;left:0;right:0;bottom:0;box-sizing:border-box;padding:0 max(18px, var(--sa-right)) max(14px, var(--sa-bottom)) max(18px, var(--sa-left));display:flex;flex-direction:column;gap:10px">
+<div class="tx" style="height:var(--tz);display:flex;flex-direction:column;justify-content:flex-end;gap:6px;overflow:hidden">
+<sc-if value="{{d.showChevron}}" hint-placeholder-val="{{ false }}"><button type="button" class="chev fx-t1" aria-label="Next item" onClick="{{d.next}}"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="rgba(255,255,255,.9)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button></sc-if>
+<span class="nm fx-t2" style="align-self:stretch;font-family:'Bricolage Grotesque','DM Sans',system-ui,-apple-system,'Segoe UI',Roboto,'Noto Sans','Helvetica Neue',sans-serif;font-weight:800;font-size:clamp(22px, 6.8cqw, 28px);line-height:1.15;letter-spacing:-.005em;text-align:start;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-shadow:0 1px 14px rgba(0,0,0,.35)">{{d.name}}</span>
+<div class="prow"><sc-if value="{{d.hasPrice}}" hint-placeholder-val="{{ true }}"><span class="pr fx-t3" style="font-weight:800;font-size:24px;line-height:1.2;color:var(--ac);font-variant-numeric:tabular-nums;unicode-bidi:isolate;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block">{{d.priceText}}</span></sc-if><sc-if value="{{d.hasBadge}}" hint-placeholder-val="{{ false }}"><span class="badge fx-t3">{{d.badge}}</span></sc-if><sc-if value="{{d.hasBadge2}}" hint-placeholder-val="{{ false }}"><span class="badge fx-t3">{{d.badge2}}</span></sc-if></div>
+<sc-if value="{{d.hasSub}}" hint-placeholder-val="{{ true }}"><span class="ds fx-t4" style="align-self:stretch;font-size:15px;line-height:1.4;text-align:start;color:rgba(255,255,255,.86);overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">{{d.sub}}</span></sc-if>
+</div>
+
+</div>
+</div>
+<sc-if value="{{d.bursting}}" hint-placeholder-val="{{ false }}"><div aria-hidden="true" style="position:absolute;left:{{d.bx}}px;top:{{d.by}}px;width:0;height:0;pointer-events:none"><svg class="burst" viewBox="0 0 24 24" width="124" height="124" style="--r:{{d.br}}deg"><path d="M7 4h10v16l-5-4-5 4z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round" style="filter:drop-shadow(0 6px 18px rgba(0,0,0,.6))"/></svg><i class="spk" style="--dx:79px;--dy:33px;--d:0ms;background:var(--ac)"></i><i class="spk" style="--dx:24px;--dy:57px;--d:12ms;background:#fff"></i><i class="spk" style="--dx:-33px;--dy:79px;--d:24ms;background:var(--ac)"></i><i class="spk" style="--dx:-57px;--dy:24px;--d:36ms;background:#fff"></i><i class="spk" style="--dx:-79px;--dy:-33px;--d:48ms;background:var(--ac)"></i><i class="spk" style="--dx:-24px;--dy:-57px;--d:60ms;background:#fff"></i><i class="spk" style="--dx:33px;--dy:-79px;--d:72ms;background:var(--ac)"></i><i class="spk" style="--dx:57px;--dy:-24px;--d:84ms;background:#fff"></i></div></sc-if>
+</section>
+</sc-for>
+</div>
+</sc-for>
+</div>
+
+<div class="hdr" style="position:absolute;top:0;left:0;right:0;z-index:6;height:var(--hdr);display:flex;flex-direction:column;align-items:center;padding:calc(var(--sa-top) + 8px) max(14px, var(--sa-right)) 0 max(14px, var(--sa-left));box-sizing:border-box;background:transparent;color:#fff;pointer-events:none;text-shadow:0 1px 8px rgba(0,0,0,.65)">
+<div style="width:min(100%,560px);box-sizing:border-box;padding:0 6px;display:flex;align-items:center;justify-content:space-between;gap:14px">
+<sc-if value="{{hasLogo}}" hint-placeholder-val="{{ false }}"><img class="lg" src="{{logo}}" alt=""></sc-if><span dir="auto" title="{{restFull}}" style="flex:1;min-width:0;max-width:24ch;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:'Righteous','Bricolage Grotesque','DM Sans',system-ui,-apple-system,'Segoe UI',Roboto,'Noto Sans',sans-serif;font-weight:400;font-size:20px;line-height:24px;letter-spacing:.01em">{{restName}}</span>
+<span role="status" aria-label="{{posAria}}" style="flex:none;font-size:13px;line-height:20px;font-weight:500;font-variant-numeric:tabular-nums;letter-spacing:.02em;color:rgba(255,255,255,.74);white-space:nowrap"><b style="font-weight:800;font-size:15px;color:#fff">{{posNum}}</b> / {{posTotal}}</span>
+</div>
+</div>
+
+<div class="scrim" aria-hidden="true" style="position:absolute;left:0;right:0;top:0;z-index:4;height:calc(var(--hdr) + 92px);background:linear-gradient(rgba(15,14,12,.9) 0,rgba(15,14,12,.72) 38%,rgba(15,14,12,.3) 72%,rgba(15,14,12,0) 100%);pointer-events:none"></div>
+<div id="tabsbar" style="position:absolute;top:var(--hdr);left:0;right:0;z-index:5;height:52px;display:flex;justify-content:center;pointer-events:none">
+<div id="tabs" class="noscroll" style="width:min(100%,560px);display:flex;gap:2px;overflow-x:auto;padding:6px max(6px, var(--sa-left)) 0 max(6px, var(--sa-right));box-sizing:border-box;pointer-events:auto">
+<sc-for list="{{chips}}" as="c" hint-placeholder-count="4">
+<button class="tb" onClick="{{c.pick}}" aria-pressed="{{c.active}}" style="flex:none;height:44px;padding:0 3px;border:0;background:transparent;touch-action:manipulation"><span style="display:block;height:36px;line-height:34px;padding:0 15px;border-radius:2px;font-size:15px;font-weight:600;white-space:nowrap;text-shadow:0 1px 8px rgba(0,0,0,.7);transition:color .2s;{{c.style}}">{{c.label}}</span></button>
+</sc-for>
+</div>
+</div>
+
+<div class="rail"><button type="button" class="{{saveClass}}" aria-label="{{saveLabel}}" aria-pressed="{{saveOn}}" onClick="{{saveCurrent}}"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><g class="{{savePop}}" style="transform-box:fill-box;transform-origin:center"><path d="M19.5 21L12 14.2 4.5 21V3h15z" fill="{{saveFill}}" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></g></svg></button><sc-if value="{{hasOffers}}" hint-placeholder-val="{{ true }}"><button type="button" aria-label="{{offerLabel}}" onClick="{{openOffers}}"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 12.3V4.6a1.4 1.4 0 0 1 1.4-1.4h7.7l8.5 8.5a1.6 1.6 0 0 1 0 2.3l-6.8 6.8a1.6 1.6 0 0 1-2.3 0z"/><circle cx="8" cy="8" r="1.5"/></svg><sc-if value="{{offerNew}}" hint-placeholder-val="{{ true }}"><i class="dot" aria-hidden="true"></i></sc-if></button></sc-if><sc-if value="{{canFilter}}" hint-placeholder-val="{{ true }}"><button type="button" class="{{filterClass}}" aria-label="{{filterAria}}" onClick="{{openFilter}}"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h9.5M19 7h2M3 17h2M11.5 17H21"/><circle cx="15.8" cy="7" r="3.1"/><circle cx="8.2" cy="17" r="3.1"/></svg></button></sc-if><sc-if value="{{canSearch}}" hint-placeholder-val="{{ true }}"><button type="button" aria-label="Search the menu" onClick="{{openSearch}}"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.8" cy="10.8" r="7.8"/><path d="M16.6 16.6L21.5 21.5"/></svg></button></sc-if><button type="button" aria-label="Share this item" onClick="{{shareCurrent}}"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 3.2H2.6l7.2 7.1 2.2 10.4z"/><path d="M9.8 10.3L22 3.2"/></svg></button><button type="button" class="ml" aria-label="{{listAria}}" onClick="{{openCart}}"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6.5h10M10 12h10M10 17.5h10"/><path d="M3.8 6.6l1.2 1.2 2.2-2.4M3.8 12.1l1.2 1.2 2.2-2.4M3.8 17.6l1.2 1.2 2.2-2.4"/></svg><sc-if value="{{hasCount}}" hint-placeholder-val="{{ true }}"><span aria-hidden="true" class="cbadge {{bumpClass}}">{{countBadge}}</span></sc-if></button></div>
+
+<sc-if value="{{hintOn}}" hint-placeholder-val="{{ false }}">
+<div aria-hidden="true" class="hintIn" style="position:absolute;left:0;right:0;top:0;bottom:0;z-index:8;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at center, rgba(12,8,6,.55), rgba(12,8,6,.78))">
+<div style="position:relative;width:200px;height:210px">
+<sc-if value="{{hintS0}}" hint-placeholder-val="{{ true }}"><div style="position:absolute;left:0;right:0;top:0;bottom:0">
+<svg viewBox="0 0 24 24" width="34" height="34" style="position:absolute;left:83px;top:6px" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path class="hch1" d="M6 15l6-6 6 6"/><path class="hch2" d="M6 21l6-6 6 6" transform="translate(0,-3)"/></svg>
+<i class="hdot hUp"></i></div></sc-if>
+<sc-if value="{{hintS1}}" hint-placeholder-val="{{ false }}"><div style="position:absolute;left:0;right:0;top:0;bottom:0">
+<svg viewBox="0 0 24 24" width="34" height="34" style="position:absolute;left:8px;top:88px" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path class="hch1" d="M15 6l-6 6 6 6"/></svg>
+<svg viewBox="0 0 24 24" width="34" height="34" style="position:absolute;right:8px;top:88px" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path class="hch2" d="M9 6l6 6-6 6"/></svg>
+<i class="hdot hSide"></i></div></sc-if>
+<sc-if value="{{hintS2}}" hint-placeholder-val="{{ false }}"><div style="position:absolute;left:0;right:0;top:0;bottom:0">
+<i class="hrip"></i><i class="hrip" style="animation-delay:.32s"></i>
+<i class="hdot hTap"></i></div></sc-if>
+</div>
+<div class="hcap" style="margin-top:6px;max-width:min(92%,360px);padding:12px 18px;border-radius:26px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;text-align:center;font-family:'Bricolage Grotesque','DM Sans',system-ui,sans-serif;font-weight:700;font-size:17px;line-height:1.25;text-shadow:0 1px 8px rgba(0,0,0,.4)">{{hintText}}</div>
+<div style="margin-top:16px;display:flex;gap:8px"><i style="width:8px;height:8px;border-radius:4px;background:#fff;opacity:{{hintD0}};transition:opacity .3s"></i><i style="width:8px;height:8px;border-radius:4px;background:#fff;opacity:{{hintD1}};transition:opacity .3s"></i><i style="width:8px;height:8px;border-radius:4px;background:#fff;opacity:{{hintD2}};transition:opacity .3s"></i></div>
+<div style="margin-top:14px;font-size:13px;font-weight:500;color:rgba(255,255,255,.7);letter-spacing:.02em">Touch anywhere to begin</div>
+</div>
+</sc-if>
+
+<sc-if value="{{sheet}}" hint-placeholder-val="{{ false }}">
+<div class="fadeIn" style="position:absolute;inset:0;z-index:10;background:rgba(6,5,4,.64)">
+<button aria-label="Close my list" onClick="{{closeCart}}" style="position:absolute;inset:0;border:0;background:transparent"></button>
+<div class="sheetUp" style="position:absolute;left:0;right:0;margin:0 auto;width:min(100%,560px);bottom:0;max-height:82%;display:flex;flex-direction:column;background:#1B1916;color:#F5F1EA;border-radius:26px 26px 0 0;overflow:hidden">
+
+<div style="flex:none;display:flex;align-items:center;gap:8px;padding:18px max(20px, var(--sa-right)) 8px max(20px, var(--sa-left))">
+<div style="flex:1;min-width:0;display:flex;flex-direction:column"><div style="display:flex;align-items:center;gap:10px"><span style="font-family:'Bricolage Grotesque','DM Sans',system-ui,-apple-system,'Segoe UI',Roboto,'Noto Sans',sans-serif;font-weight:800;font-size:26px;line-height:1.2">My list</span><sc-if value="{{hasLines}}" hint-placeholder-val="{{ true }}"><span aria-hidden="true" style="min-width:28px;height:28px;box-sizing:border-box;padding:0 8px;border-radius:14px;background:var(--ac);color:#17120A;font-size:16px;font-weight:800;line-height:28px;text-align:center;font-variant-numeric:tabular-nums">{{countBadge}}</span></sc-if></div><sc-if value="{{hasLines}}" hint-placeholder-val="{{ true }}"><span style="font-size:14px;color:rgba(255,255,255,.62)">{{countText}}</span></sc-if></div>
+<sc-if value="{{hasLines}}" hint-placeholder-val="{{ true }}"><button onClick="{{clearAll}}" style="flex:none;height:44px;padding:0 14px;border:0;border-radius:22px;background:transparent;color:rgba(255,255,255,.62);font-size:15px;font-weight:600">Clear</button></sc-if>
+<button aria-label="Close my list" onClick="{{closeCart}}" style="flex:none;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+</div>
+
+<sc-if value="{{noLines}}" hint-placeholder-val="{{ false }}">
+<div style="flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:28px max(24px, var(--sa-right)) max(28px, var(--sa-bottom)) max(24px, var(--sa-left))">
+<svg viewBox="0 0 24 24" width="44" height="44" aria-hidden="true"><path d="M7 4h10v16l-5-4-5 4z" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="1.6" stroke-linejoin="round"/></svg>
+<span style="font-weight:700;font-size:18px">Your list is empty</span>
+<span style="font-size:15px;line-height:1.4;color:rgba(255,255,255,.62)">Tap Save on any item to add it here.</span>
+<div class="frow" style="margin-top:8px"><sc-if value="{{canRate}}" hint-placeholder-val="{{ true }}"><button type="button" class="rateb" aria-label="{{rateAria}}" onClick="{{openRate}}"><span aria-hidden="true">{{rateStars}}</span>{{rateText}}</button></sc-if><button class="go" type="button" onClick="{{closeCart}}">Browse the menu</button></div>
+</div>
+</sc-if>
+
+<sc-if value="{{hasLines}}" hint-placeholder-val="{{ true }}">
+<div class="noscroll" style="flex:1;min-height:0;overflow-y:auto;padding:0 max(20px, var(--sa-right)) 0 max(20px, var(--sa-left))">
+<sc-for list="{{lines}}" as="l" hint-placeholder-count="3">
+<div dir="{{l.dir}}" style="display:flex;align-items:center;gap:4px;min-height:60px;border-bottom:1px solid rgba(255,255,255,.1)">
+<button aria-label="{{l.goLabel}}" onClick="{{l.go}}" style="flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:8px 0;border:0;background:transparent;color:#F5F1EA;text-align:start">
+
+<span style="flex:1;min-width:0;font-weight:600;font-size:17px;line-height:1.25;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">{{l.name}}</span>
+<span style="flex:none;font-weight:700;font-size:17px;max-width:42%;text-align:end;overflow-wrap:anywhere;font-variant-numeric:tabular-nums">{{l.priceText}}</span>
+</button>
+<button aria-label="{{l.removeLabel}}" onClick="{{l.remove}}" style="flex:none;width:44px;height:44px;border:0;border-radius:50%;background:transparent;display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="rgba(255,255,255,.62)" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+</div>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{hasUndo}}" hint-placeholder-val="{{ false }}">
+<div role="status" aria-live="polite" class="fadeIn" style="flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px max(20px, var(--sa-right)) 0 max(20px, var(--sa-left));padding:0 4px 0 16px;min-height:44px;border-radius:22px;background:#2E2B26;color:#fff;font-size:14px;font-weight:600"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{undoText}}</span><button onClick="{{undoRemove}}" style="flex:none;height:44px;padding:0 14px;border:0;background:transparent;color:var(--ac);font-size:14px;font-weight:700">Undo</button></div>
+</sc-if>
+
+<sc-if value="{{hasLines}}" hint-placeholder-val="{{ true }}">
+<div style="flex:none;padding:14px max(20px, var(--sa-right)) max(20px, var(--sa-bottom)) max(20px, var(--sa-left));display:flex;flex-direction:column;gap:12px">
+
+<div class="frow"><sc-if value="{{canRate}}" hint-placeholder-val="{{ true }}"><button type="button" class="rateb" aria-label="{{rateAria}}" onClick="{{openRate}}"><span aria-hidden="true">{{rateStars}}</span>{{rateText}}</button></sc-if><button class="go" type="button" onClick="{{closeCart}}">Keep browsing</button></div>
+<sc-if value="{{showPowered}}" hint-placeholder-val="{{ true }}"><span style="display:inline-flex;align-items:center;justify-content:center;gap:8px;font-size:12px;color:rgba(255,255,255,.62)">Made with <svg style="display:block;height:22px;width:auto" xmlns="http://www.w3.org/2000/svg" viewBox="215 132 822 208" role="img" aria-label="ScrollMyMenu" focusable="false"><rect x="225" y="142" width="802" height="188" rx="94" fill="none" stroke="#FFD000" stroke-width="8"/><rect x="239" y="155" width="774" height="160" rx="80" fill="#000000"/><rect x="548" y="176" width="174" height="119" rx="34" fill="#FFD000"/><path d="M307.5 262Q304.7 262 301.3 261.3Q298 260.7 294.8 259.4Q291.6 258.2 289.5 256.5Q287.4 254.8 287.1 252.6Q286.9 251.6 287.1 250.3Q287.4 249.1 288.2 247.7Q288.9 246.3 290 244.8Q290.8 243.6 291.9 243.3Q292.9 243 294.3 243.4Q296 243.7 297.7 244.5Q299.5 245.4 301.2 246.3Q303 247.2 304.9 247.9Q306.8 248.6 308.8 248.6Q311.8 248.6 313.4 247.7Q315.1 246.8 315.1 245.1Q315.1 243.9 314.4 243.2Q313.7 242.4 312.5 241.8Q311.2 241.2 309.7 240.8Q308.1 240.4 306.2 239.9Q304.4 239.4 302.5 238.8Q299.8 238.1 297.4 236.9Q294.9 235.7 292.9 233.8Q290.9 231.9 289.7 229.1Q288.6 226.3 288.6 222.3Q288.6 217 291 213.4Q293.5 209.8 298.1 207.9Q302.8 206 309.4 206Q311.4 206 313.3 206.2Q315.2 206.4 317 207Q318.9 207.5 320.7 208.3Q322.5 209 324.3 210.1Q327.5 211.7 327.6 214.3Q327.7 216.9 325.8 219.6Q324.6 221.4 323.3 222.3Q322.1 223.1 320.7 222.7Q319 222.3 317 221.3Q315.1 220.4 312.9 219.5Q310.7 218.6 308.6 218.6Q306.8 218.6 305.5 219.1Q304.3 219.6 303.6 220.4Q303 221.2 303 222.3Q303 223.7 303.8 224.5Q304.6 225.4 306 225.9Q307.3 226.4 309.1 226.9Q310.9 227.3 313 227.7Q315.9 228.3 318.9 229.2Q321.9 230.1 324.4 231.9Q326.9 233.6 328.5 236.6Q330 239.5 330 244.3Q330 252.9 324.2 257.4Q318.3 262 307.5 262M362 262Q357.6 262 353 260.2Q348.4 258.4 344.5 254.9Q340.6 251.4 338.3 246.2Q336 241.1 336 234.4Q336 227.7 338.3 222.6Q340.6 217.5 344.5 214Q348.3 210.6 352.9 208.8Q357.5 207 361.8 207Q365.6 207 368.5 207.9Q371.5 208.8 373.6 210.1Q375.7 211.4 376.6 212.4Q378.3 213.8 379.6 215.2Q380.9 216.6 380.8 218.9Q380.7 220.1 380.1 221.3Q379.5 222.6 378.6 223.9Q375.6 228.4 372.5 228Q371 227.7 369.8 226.9Q368.5 226.2 367.3 225.4Q366.2 224.5 364.9 224Q363.5 223.5 361.8 223.5Q358.9 223.5 356.6 224.9Q354.3 226.3 352.9 228.8Q351.5 231.3 351.5 234.5Q351.5 237.6 352.9 240.1Q354.3 242.6 356.5 244.1Q358.8 245.5 361.6 245.5Q363.3 245.5 364.6 245.1Q365.9 244.7 366.8 244.1Q367.7 243.5 368.2 243.2Q369.4 242.3 370.5 241.6Q371.6 240.9 372.8 240.9Q374.2 240.9 375.8 242Q377.3 243.2 379.1 245.7Q380.7 247.9 381 249.9Q381.2 251.8 380.1 253.6Q379 255.3 376.7 256.9Q375.9 257.7 373.8 258.9Q371.7 260.1 368.7 261Q365.8 262 362 262M395 262Q391.5 262 390.1 260.8Q388.7 259.7 388.3 257.7Q388 255.7 388 253.6L388 214.9Q388 212.7 388.4 210.8Q388.7 208.9 390.2 207.7Q391.6 206.6 395.1 206.6Q398.4 206.6 399.8 207.6Q401.3 208.7 401.6 210Q401.8 210.8 401.9 211.4Q402.8 210.3 404.1 209Q405.5 207.8 407.5 206.9Q409.5 206 412.1 206Q413.1 206 414.4 206.2Q415.6 206.3 417 206.8Q418.4 207.3 419.5 208.2Q420.6 209 421.3 210.2Q422 211.4 422 213.2Q422 217.8 420.2 220.9Q418.5 224.1 415.7 224.1Q414.2 224.1 413.5 223.7Q412.8 223.4 412.4 223.1Q412 222.7 411.4 222.5Q410.9 222.2 409.4 222.2Q408 222.2 406.7 222.6Q405.5 223.1 404.4 224Q403.3 225 402.7 226.3Q402.1 227.7 402.1 229.4L402.1 253.8Q402.1 255.9 401.8 257.8Q401.5 259.8 400 260.9Q398.5 262 395 262M452.2 262Q447.2 262 442.4 260Q437.5 258.1 433.6 254.5Q429.6 250.9 427.3 245.8Q425 240.8 425 234.6Q425 228.9 427.1 223.9Q429.2 219 432.9 215.2Q436.7 211.4 441.6 209.2Q446.4 207 451.9 207Q459.5 207 465.6 210.7Q471.7 214.3 475.3 220.6Q479 226.9 479 234.5Q479 241 476.6 246Q474.3 251.1 470.4 254.7Q466.5 258.3 461.7 260.1Q457 262 452.2 262M451.9 246Q454.5 246 457.1 244.7Q459.7 243.4 461.5 240.9Q463.2 238.3 463.2 234.4Q463.2 231 461.8 228.4Q460.3 225.9 457.7 224.5Q455.2 223 451.8 223Q448.7 223 446.3 224.5Q443.8 226 442.3 228.6Q440.8 231.2 440.8 234.5Q440.8 238.3 442.5 240.9Q444.2 243.5 446.8 244.7Q449.4 246 451.9 246M487 192.5a7.5 7.5 0 0 1 15 0V254.5a7.5 7.5 0 0 1 -15 0zM512 193a8 8 0 0 1 16 0V254a8 8 0 0 1 -16 0z" fill="#FFFFFF"/><path d="M580.9 261Q577 261 575.3 259.8Q573.6 258.6 573.3 256.8Q573 255 573 252.8L573 215.1Q573 212.9 573.4 211.1Q573.7 209.4 575.4 208.2Q577.1 207.1 581.1 207.1Q585 207.1 586.8 208.6Q588.4 210 588.6 213Q589.7 211.7 591.3 210.4Q593 209 595.3 208Q597.5 207 600.2 207Q603.7 207 606.5 208Q609.3 209 611.6 211Q613.9 213 615.6 216.1Q617.1 213.9 619.2 211.9Q621.3 209.8 624.2 208.4Q627.2 207 630.8 207Q636.9 207 641.2 210.2Q645.5 213.4 647.8 219.3Q650 225.2 650 233.6L650 252.9Q650 255 649.6 256.9Q649.3 258.7 647.6 259.9Q645.9 261 641.9 261Q638 261 636.4 259.8Q634.7 258.6 634.3 256.7Q634 254.9 634 252.8L634 233.5Q634 230.2 633.2 227.9Q632.5 225.6 630.9 224.4Q629.4 223.2 627.1 223.2Q624.6 223.2 622.9 224.3Q621.2 225.4 620.4 227.7Q619.5 230.1 619.5 233.6L619.5 252.9Q619.5 255.1 619 257Q618.5 258.8 616.7 260Q615 261.1 611.1 261Q607.3 260.9 605.7 259.7Q604.1 258.5 603.8 256.6Q603.5 254.7 603.5 252.8L603.5 233.5Q603.5 230.2 602.7 227.9Q602 225.5 600.5 224.4Q599 223.2 596.6 223.2Q593.9 223.2 592.2 224.6Q590.5 226 589.7 228.3Q588.9 230.6 588.9 233.5L588.9 252.9Q588.9 255.1 588.6 256.9Q588.2 258.7 586.5 259.9Q584.8 261 580.9 261M669.1 280.7Q665.3 278.9 664.8 276.6Q664.2 274.4 665.7 270.6L673.5 250.9L655.6 220.2Q653.6 216.9 654 214.6Q654.4 212.4 657.6 210Q661.2 207.5 663.1 208.1Q665.1 208.7 667.1 212.1L680.1 234.6L688.6 213.2Q690.1 209.2 692 208.4Q693.9 207.6 697.6 209.3Q701.2 211.2 701.8 213.4Q702.4 215.5 701 219.1L678 276.9Q676.5 280.9 674.6 281.7Q672.8 282.6 669.1 280.7" fill="#000000"/><path d="M748.6 260Q744.9 260 743.2 258.8Q741.6 257.6 741.3 255.8Q741 254 741 251.8L741 214.1Q741 211.9 741.4 210.1Q741.7 208.4 743.3 207.2Q745 206.1 748.8 206.1Q752.5 206.1 754.3 207.6Q755.8 209 756 212Q757 210.7 758.6 209.4Q760.2 208 762.4 207Q764.6 206 767.1 206Q770.5 206 773.2 207Q775.9 208 778.1 210Q780.3 212 781.9 215.1Q783.4 212.9 785.4 210.9Q787.4 208.8 790.2 207.4Q793.1 206 796.5 206Q802.4 206 806.6 209.2Q810.7 212.4 812.9 218.3Q815 224.2 815 232.6L815 251.9Q815 254 814.6 255.9Q814.3 257.7 812.7 258.9Q811 260 807.2 260Q803.5 260 801.9 258.8Q800.3 257.6 799.9 255.7Q799.6 253.9 799.6 251.8L799.6 232.5Q799.6 229.2 798.9 226.9Q798.2 224.6 796.7 223.4Q795.2 222.2 793 222.2Q790.6 222.2 789 223.3Q787.3 224.4 786.5 226.7Q785.7 229.1 785.7 232.6L785.7 251.9Q785.7 254.1 785.2 256Q784.7 257.8 783 259Q781.3 260.1 777.6 260Q774 259.9 772.4 258.7Q770.9 257.5 770.6 255.6Q770.3 253.7 770.3 251.8L770.3 232.5Q770.3 229.2 769.6 226.9Q768.9 224.5 767.4 223.4Q766 222.2 763.7 222.2Q761.1 222.2 759.5 223.6Q757.8 225 757.1 227.3Q756.3 229.6 756.3 232.5L756.3 251.9Q756.3 254.1 756 255.9Q755.6 257.7 754 258.9Q752.3 260 748.6 260M847 261Q840.2 261 835.2 258.6Q830.3 256.1 827.2 252.1Q824 248.1 822.5 243.2Q821 238.3 821 233.4Q821 225.5 824.3 219.3Q827.6 213.1 833.5 209.6Q839.4 206 847 206Q852.7 206 856.8 208Q861 209.9 863.7 213.1Q866.4 216.2 867.7 219.8Q869 223.4 869 226.7Q869 232.6 866.4 235.4Q863.8 238.2 859.8 238.2L836.5 238.2Q836.7 241 838.4 242.9Q840 244.8 842.4 245.9Q844.9 247 847.6 247Q849.9 247 851.7 246.7Q853.5 246.4 854.7 245.9Q856 245.5 857.1 245Q858.1 244.5 859 244.2Q859.8 243.9 860.6 243.8Q862.1 243.7 863.3 244.7Q864.5 245.7 865.5 247.7Q866.2 248.9 866.4 249.9Q866.7 251 866.7 252.1Q866.7 254.6 864.3 256.6Q861.9 258.7 857.5 259.8Q853.2 261 847 261M836.5 229.5L852 229.5Q853.6 229.5 854.3 228.9Q855 228.3 855 226.6Q855 224.7 853.9 223.3Q852.9 221.9 851.1 221.1Q849.3 220.3 846.9 220.3Q843.9 220.3 841.5 221.5Q839.2 222.8 837.9 224.9Q836.5 227.1 836.5 229.5M882.3 260Q878.7 260 877.2 258.9Q875.7 257.7 875.3 255.8Q875 253.9 875 251.9L875 213.8Q875 211.7 875.4 209.9Q875.8 208.2 877.3 207.1Q878.8 206 882.4 206Q885.5 206 886.9 206.9Q888.4 207.8 888.8 209.1Q889.2 210.4 889.2 211.6Q889.2 212.7 889.4 213.1L889.3 213.6Q889.7 212.8 890.4 211.8Q891.7 210.2 893.7 208.9Q895.6 207.5 897.9 206.8Q900.2 206 902.4 206Q907.1 206 910.7 207.9Q914.3 209.8 916.9 213.4Q919.4 216.9 920.7 221.7Q922 226.6 922 232.3L922 252Q922 254 921.7 255.9Q921.3 257.8 919.8 258.9Q918.3 260 914.7 260Q911 260 909.5 258.9Q908 257.7 907.7 255.8Q907.3 253.9 907.3 251.9L907.3 232.3Q907.3 229.1 906.3 226.8Q905.3 224.5 903.4 223.3Q901.5 222 898.6 222Q895.8 222 893.8 223.3Q891.8 224.6 890.7 226.9Q889.5 229.2 889.5 232.3L889.5 252Q889.5 254 889.2 255.9Q888.9 257.8 887.4 258.9Q885.9 260 882.3 260M950.8 260Q946.2 260 942.2 258Q938.2 256 935.2 252.5Q932.3 248.9 930.6 244Q929 239.1 929 233.3L929 213.4Q929 211.2 929.4 209.3Q929.8 207.4 931.3 206.2Q932.9 205 936.5 205Q940.2 205 941.7 206.2Q943.3 207.4 943.6 209.3Q943.9 211.3 943.9 213.5L943.9 233.3Q943.9 236.5 945 238.8Q946 241.2 948.1 242.4Q950.1 243.6 952.9 243.6Q955.7 243.6 957.8 242.3Q959.8 241.1 960.9 238.8Q962.1 236.5 962.1 233.3L962.1 213.3Q962.1 211.1 962.5 209.2Q962.8 207.3 964.4 206.2Q965.9 205 969.6 205Q973.2 205 974.8 206.2Q976.3 207.4 976.7 209.3Q977 211.3 977 213.4L977 252.1Q977 254.2 976.7 256Q976.3 257.8 974.7 258.9Q973.1 260 969.6 260Q966.9 260 965.4 259.3Q963.9 258.7 963.2 257.7Q962.6 256.7 962.5 255.6Q962.3 254.7 962.3 254.1Q962.3 254.1 962.3 254.1Q961.3 255.3 959.6 256.6Q958 258 955.8 259Q953.6 260 950.8 260" fill="#FFFFFF"/></svg></span></sc-if>
+</div>
+</sc-if>
+
+</div>
+</div>
+</sc-if>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+// Store data. The owner app supplies this (as window.CRAVELY_STORE): a store name and categories, each holding a list of items.
+// The object after the || is the built-in sample menu.
+// An item is a title, a price (any text), an optional subtext and an optional square image.
+// `color` is the image's dominant colour (computed when the owner uploads it); it tints the screen.
+const STORE = (typeof window !== 'undefined' && window.CRAVELY_STORE) || {"name":"Your Store Name","categories":[{"name":"Starters","items":[{"title":"Paneer Tikka","price":"₹260","subtext":"Charred paneer with mint chutney","image":"/_blob/519efe7e5b434b41588111426bf20f24","color":"#5A2A1F"},{"title":"Chicken 65","price":"₹280","subtext":"Spicy fried chicken with curry leaves","image":"/_blob/31d9aa98a19845a0588c50ce8983c2f1","color":"#5A2A1F"},{"title":"Hara Bhara Kebab","price":"₹220","image":"/_blob/e541d26942dba92eaa3653a3d0264a4e","color":"#5A2A1F"},{"title":"Crispy Fish Fingers with Tartare Dip","price":"₹310","subtext":"Golden fried fish strips, tartare and lemon","color":"#5A2A1F"},{"title":"Chilli Paneer Dry","subtext":"Indo-Chinese style, tossed with capsicum","image":"/_blob/fdeb0a8dd6489090de443da3976c01e1","color":"#5A2A1F"}]},{"name":"Soups","items":[{"title":"Tomato Soup","price":"₹120","image":"/_blob/ac0388f7811489dc99f58cd5308a7cdd","color":"#1F4A4A"},{"title":"Sweet Corn Soup","price":"₹130","subtext":"Creamy corn with pepper","image":"/_blob/f5edfab868f66534bce82fd464b6f20e","color":"#1F4A4A"},{"title":"Cream of Mushroom","price":"₹150","color":"#1F4A4A"}]},{"name":"Snacks","items":[{"title":"Samosa","price":"₹60","subtext":"Two crisp pastries with potato filling","image":"/_blob/829d05fa9564d6611b7ae3235f098771","color":"#5A3A1F"},{"title":"Veg Cutlet","price":"₹90","image":"/_blob/1a7ba6e59479e4c4404d239a111dcb72","color":"#5A3A1F"},{"title":"Pakora Platter","price":"₹160","subtext":"A generous mixed platter of crispy onion, potato, spinach and paneer pakoras, fried fresh to order in cold-pressed oil and served piping hot with mint chutney, tamarind sauce, fried green chillies and a wedge of lemon. Perfect for sharing between two or three people on a rainy evening.","image":"/_blob/85e165108b6a5136078d763915b82c22","color":"#5A3A1F"},{"title":"Masala Dosa","price":"₹140","subtext":"Crisp rice crepe with spiced potato, sambar and two chutneys","image":"/_blob/e5ec8b8d7d0651869b67d2cd1d34803b","color":"#5A3A1F"},{"title":"Steamed Veg Momos","subtext":"Six pieces with fiery red chilli dip","image":"/_blob/136e9c846ef3e7e781593bc6f6ce9e04","color":"#5A3A1F"}]},{"name":"Salads","items":[{"title":"Garden Salad","price":"₹110","image":"/_blob/7e13fa293b54c50c68980c7c368bc6c3","color":"#2F4A1F"},{"title":"Greek Salad","price":"₹180","subtext":"Feta, olives, cucumber and tomato","image":"/_blob/323e098a4366ad5df0195b5c89a7d6a5","color":"#2F4A1F"},{"title":"Chicken Caesar Salad","price":"₹240","subtext":"Grilled chicken, parmesan, croutons","color":"#2F4A1F"}]},{"name":"Mains","items":[{"title":"Paneer Butter Masala","price":"₹320","subtext":"Tomato cream gravy with soft paneer cubes","image":"/_blob/0e42b02e746894fe1ac3dfe427b8cbad","color":"#6B1F14"},{"title":"Dal Makhani","price":"₹240","subtext":"Black lentils simmered overnight with butter","image":"/_blob/4590563a8939babe4ab3a7f4138c117e","color":"#6B1F14"},{"title":"Butter Chicken","price":"₹340","subtext":"Tandoori chicken in a rich tomato butter gravy","image":"/_blob/817400008bc4f24cce85dc82087e0db5","color":"#6B1F14"},{"title":"Egg Curry","price":"₹180","subtext":"Boiled eggs in an onion tomato masala","image":"/_blob/eeb1e7205a08889aaacf1399d5dd2be0","color":"#6B1F14"},{"title":"Kadai Paneer","price":"₹290","subtext":"Paneer tossed with peppers in a spiced masala","image":"/_blob/2743bc873b1d3adc0f8dc759332c40af","color":"#6B1F14"},{"title":"Rogan Josh","price":"₹420","subtext":"Slow-cooked Kashmiri lamb curry","image":"/_blob/797dffe4da93821ec2f471f2ad93d5e8","color":"#6B1F14"},{"title":"Chana Masala","price":"₹190","image":"/_blob/bb5e3c2ca3fd99d3e6bce7efa692adc3","color":"#6B1F14"},{"title":"Palak Paneer","price":"₹270","subtext":"Creamy spinach gravy with paneer cubes","image":"/_blob/55704e8b63e2cd637116cb9f4cbd7ff1","color":"#6B1F14"},{"title":"Kerala Fish Curry","price":"₹380","subtext":"Coconut and raw mango gravy, curry leaves","image":"/_blob/5e4a8465f57b6e1df988c8e79db68fcc","color":"#6B1F14"},{"title":"Slow Cooked Hyderabadi Dum Style Tandoori Chicken Half Portion with Mint Chutney and Onion Rings Served Sizzling","price":"₹540","subtext":"Marinated overnight in hung curd and spices","color":"#6B1F14"}]},{"name":"Breads","items":[{"title":"Butter Naan","price":"₹50","image":"/_blob/b0f46b24096036316d04811b95623100","color":"#4A3A1F"},{"title":"Garlic Naan","price":"₹70","subtext":"Topped with garlic and coriander","image":"/_blob/dfa2d9b82d49097eca96e69b8617ac80","color":"#4A3A1F"},{"title":"Tandoori Roti","price":"₹25","color":"#4A3A1F"}]},{"name":"Rice","items":[{"title":"Veg Dum Biryani","price":"₹260","subtext":"Saffron basmati, mint, served with raita","image":"/_blob/7b5c7088b9644a3f5b1dc0d59ef75793","color":"#232A5C"},{"title":"Veg Pulao","price":"₹200","subtext":"Fragrant rice with seasonal vegetables","image":"/_blob/868c5e2126a71655285942f87f706901","color":"#232A5C"},{"title":"Mutton Dum Biryani","price":"₹380","subtext":"Slow-cooked in a sealed handi with saffron","image":"/_blob/b286241dfc34c33fb2b5b2b48cf39bc8","color":"#232A5C"},{"title":"Jeera Rice","price":"₹150","color":"#232A5C"}]},{"name":"Noodles","items":[{"title":"Hakka Noodles","price":"₹180","subtext":"Wok-tossed with vegetables","image":"/_blob/9d437b5a2ef443b72bd6729a58075fae","color":"#3F1F4A"},{"title":"Chicken Schezwan Noodles","price":"₹220","image":"/_blob/b98282e7507dd17254fdca892f475a44","color":"#3F1F4A"},{"title":"Singapore Noodles","subtext":"Thin vermicelli with curry powder","color":"#3F1F4A"}]},{"name":"Burgers","items":[{"title":"Veg Burger","price":"₹140","subtext":"Crisp patty, lettuce and cheese","image":"/_blob/40d8047acb6523a2996f18c1984590d7","color":"#5A2A12"},{"title":"Chicken Burger","price":"₹170","image":"/_blob/7be0ca5903622917847579e43020c6c6","color":"#5A2A12"},{"title":"Double Patty Cheese Burger","price":"₹260","subtext":"Two patties, melted cheddar, pickles, house sauce","image":"/_blob/d044477ea0173ea6b29a5e0278046b8a","color":"#5A2A12"}]},{"name":"Pizza","items":[{"title":"Margherita Pizza","price":"₹260","subtext":"Tomato, mozzarella and basil","image":"/_blob/f40264ac55031e2b070873bf5434b33a","color":"#4A1F1F"},{"title":"Chicken Tikka Pizza","price":"₹320","image":"/_blob/266acfc780ad1de5589042054d5ead2d","color":"#4A1F1F"},{"title":"Paneer Makhani Pizza","price":"₹290","subtext":"Creamy makhani sauce with paneer and onion","color":"#4A1F1F"}]},{"name":"Sandwiches","items":[{"title":"Veg Grilled Sandwich","price":"₹120","image":"/_blob/83bc38d5c9e349a7e0bfd9825eb1714a","color":"#3A4A1F"},{"title":"Club Sandwich","price":"₹190","subtext":"Chicken, egg and lettuce, triple layer","image":"/_blob/7b2b122f729a8850bfa102906eae7e5b","color":"#3A4A1F"}]},{"name":"Drinks","items":[{"title":"Mango Lassi","price":"₹110","subtext":"Thick and chilled, topped with pistachio","image":"/_blob/09299aba7ffbed057a7dcb517cd7af2a","color":"#6A2A4D"},{"title":"Fresh Lime Soda","price":"₹80","subtext":"Sweet or salted, with mint","image":"/_blob/be2f7796eb33b1d2628f374aa85a45e7","color":"#6A2A4D"},{"title":"Chai","color":"#6A2A4D"},{"title":"Filter Coffee","price":"₹60","image":"/_blob/4fc86fce971dae2aae632e43fa785ebe","color":"#6A2A4D"},{"title":"मसाला छाछ","price":"₹50","subtext":"जीरा और पुदीने के साथ ठंडी मसालेदार छाछ","image":"/_blob/8779605e120843055d0f5edef30c4441","color":"#6A2A4D"}]},{"name":"Shakes","items":[{"title":"Chocolate Shake","price":"₹150","image":"/_blob/3ddb198b2f381380cec23a952b842a8e","color":"#5A1F4A"},{"title":"Cold Coffee","price":"₹140","subtext":"Blended with ice cream","image":"/_blob/f29193c89a522736585c6231acb9c077","color":"#5A1F4A"},{"title":"抹茶ラテ","price":"₹190","subtext":"濃厚な抹茶とミルクのアイスラテ","color":"#5A1F4A"}]},{"name":"Sweets","items":[{"title":"Gulab Jamun","price":"₹90","subtext":"Two warm pieces in cardamom syrup","image":"/_blob/72f9e83bb6a60d0315e3a7797572e856","color":"#0F3B3A"},{"title":"Rasmalai","price":"₹120","subtext":"Soft paneer discs in saffron milk","image":"/_blob/ce79c1c404d1b1152b8320c3b0348b53","color":"#0F3B3A"},{"title":"Kheer","price":"₹100","subtext":"Slow-cooked rice pudding with cardamom","color":"#0F3B3A"},{"title":"كنافة","price":"₹220","subtext":"حلوى مقرمشة بالجبن والفستق مع القطر","image":"/_blob/1aa068ab1593c539960c1a6c825f04ae","color":"#0F3B3A"},{"title":"Brownie with Hot Fudge and Vanilla Ice Cream","price":"₹180","subtext":"Warm brownie, hot fudge, vanilla scoop","image":"/_blob/9400f346dc5a7ae1221fac5179c9fa4b","color":"#0F3B3A"},{"title":"Jalebi","image":"/_blob/646b0a736262659436f55ab62c0af731","color":"#0F3B3A"}]},{"name":"Combos","items":[{"title":"Veg Thali","price":"₹320","subtext":"Dal, two vegetables, rice, roti and sweet","image":"/_blob/ee1263de9c2f230f8671af9be8cd4b80","color":"#1F4A3A"},{"title":"Mega Party Platter (Serves 10)","price":"₹12,499","subtext":"Starters, three mains, biryani, breads and desserts","color":"#1F4A3A"}]}]};
+
+const ACCENT = '#FFD24A';
+// ---- search --------------------------------------------------------------------------------
+const SEARCH_FROM = 10; // the search icon appears only on menus with more items than this
+// Forgiving match: case, accents, double letters and y/i do not matter ("biriyani" finds "Biryani", "panner" finds "Paneer").
+const fold = (t) => String(t || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/y/g, 'i').replace(/[^\p{L}\p{N}\p{M}]+/gu, ' ').replace(/(\p{L})\1+/gu, '$1').replace(/ii+/g, 'i').trim();
+// Is b within max typos of a?
+const near = (a, b, max) => {
+  if (Math.abs(a.length - b.length) > max) return false;
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i];
+    for (let j = 1; j <= b.length; j++) row[j] = Math.min(prev[j] + 1, row[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = row;
+  }
+  return prev[b.length] <= max;
+};
+const hits = (word, text) => {
+  if (text.includes(word)) return true;
+  const max = word.length >= 7 ? 2 : word.length >= 4 ? 1 : 0;
+  return !!max && text.split(' ').some((w) => near(word, w, max) || (w.length > word.length && near(word, w.slice(0, word.length), max)));
+};
+const labelsOf = (d) => [d.type, d.label].filter(Boolean);
+const menuLabels = (items) => {
+  const seen = new Map();
+  // what things are (Veg, Men...) first, then why to pick them (Popular, New...)
+  ['type', 'label'].forEach((k) => items.forEach((d) => { const l = d[k]; if (l && !seen.has(l.toLowerCase())) seen.set(l.toLowerCase(), l); }));
+  return Array.from(seen.values());
+};
+// Best first: name matches, then category or description matches. Menu order inside each group.
+const searchItems = (items, q) => {
+  const words = fold(q).split(' ').filter(Boolean);
+  if (!words.length) return [];
+  const byName = [], other = [];
+  items.forEach((d) => {
+    const name = fold(d.name), all = name + ' ' + fold(d.cat) + ' ' + fold(d.sub);
+    if (words.every((w) => hits(w, name))) byName.push(d);
+    else if (words.every((w) => hits(w, all))) other.push(d);
+  });
+  return byName.concat(other);
+};
+const CATS = STORE.categories.map((c) => c.name);
+const D = [];
+STORE.categories.forEach((c, ci) => c.items.forEach((it, ii) => D.push({
+  id: ci + '-' + ii, key: it.key || '', off: !!it.off, label: it.label || '', type: it.type || '', cat: c.name, name: it.title, sub: it.subtext || '',
+  price: String(it.price == null ? '' : it.price).trim(), img: it.image || '', bg: it.color
+})));
+const STARTS = [];
+CATS.reduce((n, c) => { STARTS.push(n); return n + D.filter((d) => d.cat === c).length; }, 0);
+
+// The built-in sample shows the paid extras too, with stand-in buttons that go nowhere.
+const SAMPLE = !STORE.sid;
+if (SAMPLE && !(typeof window !== 'undefined' && window.CRAVELY_STORE)) {
+  const mark = (i, k, v) => { if (D[i]) D[i][k] = v; };
+  // Labels for the illustrated menu; a dish whose name does not settle veg or non-veg gets none.
+  D.forEach((d) => {
+    if (/brownie|party platter|double patty/i.test(d.name)) return;
+    d.type = /chicken|mutton|fish|rogan josh/i.test(d.name) ? 'Non-veg' : /^egg/i.test(d.name) ? 'Egg' : 'Veg';
+  });
+  const tag = (name, k, v) => { const d = D.find((x) => x.name === name); if (d) d[k] = v; };
+  tag('Paneer Tikka', 'label', 'Bestseller'); tag('Chicken 65', 'label', 'Popular'); tag('Hara Bhara Kebab', 'off', true);
+  tag('Chilli Paneer Dry', 'label', 'New'); tag('Masala Dosa', 'label', "Chef's pick"); tag('Paneer Butter Masala', 'label', 'Offer');
+}
+const SHOP = STORE.shop || (SAMPLE ? { sample: true, cta: 'Order', call: '#', whatsapp: '#', directions: '#', review: '#', offers: [{ text: 'Free dessert with any main course today', until: '' }, { text: 'Family combo: 2 mains, 4 naan and 1 sweet at a special price', until: '' }] } : {});
+// Star rating and the owner's few questions. a: 'mood' (Great/Okay/Poor), 'yesno' or 'text'.
+const RATE = SHOP.rate || (SAMPLE ? { questions: [{ q: 'How was your experience?', a: 'mood' }, { q: 'Would you visit again?', a: 'yesno' }] } : null);
+// This phone's rating today (kept only on the phone, with a random code so a change replaces the old rating).
+const RATE_KEY = 'smm_rate_' + (STORE.sid || 'sample');
+const rateDay = () => new Date().toDateString();
+const myRating = () => { try { const r = JSON.parse(window.localStorage.getItem(RATE_KEY)); return r && r.day === rateDay() ? r : null; } catch (e) { return null; } };
+const phoneCode = () => {
+  try {
+    let c = window.localStorage.getItem('smm_pid');
+    if (!c) { c = Date.now().toString(36) + Math.random().toString(36).slice(2, 12); window.localStorage.setItem('smm_pid', c); }
+    return c;
+  } catch (e) { return ''; }
+};
+const starsText = (n) => '\u2605\u2605\u2605\u2605\u2605'.slice(0, n) + '\u2606\u2606\u2606\u2606\u2606'.slice(n);
+const CHOICES = { mood: ['Great', 'Okay', 'Poor'], yesno: ['Yes', 'No'] };
+const OFFERS = (SHOP.offers || (SHOP.offer ? [{ text: SHOP.offer }] : [])).filter((o) => o && o.text).slice(0, 3);
+
+// ---- anonymous counting (only on a real menu) ----------------------------------------------
+const queue = [];
+let flushT = 0;
+const counted = {};
+const sendCounts = () => {
+  clearTimeout(flushT); flushT = 0;
+  if (!queue.length || SAMPLE) return;
+  const body = JSON.stringify(queue.splice(0, 40));
+  const url = window.location.pathname.replace(/\/+$/, '') + '/e';
+  try { if (!(navigator.sendBeacon && navigator.sendBeacon(url, body))) fetch(url, { method: 'POST', body, keepalive: true }).catch(() => {}); } catch (e) { /* counting never disturbs the menu */ }
+};
+const track = (e, once) => {
+  if (SAMPLE || (once && counted[once])) return;
+  if (once) counted[once] = 1;
+  queue.push(e);
+  if (!flushT) flushT = setTimeout(sendCounts, 4000);
+};
+if (!SAMPLE && typeof window !== 'undefined') {
+  track({ t: 'open' }, 'open');
+  window.addEventListener('pagehide', sendCounts);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') sendCounts(); });
+}
+// One label filter at a time narrows the reel. The full menu is kept here.
+const ALL = D.slice();
+const ALLCATS = CATS.slice();
+const carries = (d, label) => [d.type, d.label].some((l) => l && l.toLowerCase() === label.toLowerCase());
+const showOnly = (label) => {
+  D.length = 0; D.push(...ALL.filter((d) => !label || carries(d, label)));
+  CATS.length = 0; CATS.push(...ALLCATS.filter((c) => D.some((d) => d.cat === c)));
+  STARTS.length = 0; CATS.reduce((n, c) => { STARTS.push(n); return n + D.filter((d) => d.cat === c).length; }, 0);
+};
+const RTL = /[֐-ࣿיִ-﷿ﹰ-﻿]/;
+const reduced = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+const hex3 = (h) => {
+  h = String(h || '#333333').replace('#', '');
+  if (h.length === 3) h = h.split('').map((c) => c + c).join('');
+  return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) || 0);
+};
+const initialsOf = (s) => {
+  const w = String(s).trim().split(/\s+/);
+  return ((Array.from(w[0] || '?')[0] || '?') + (w[1] ? Array.from(w[1])[0] || '' : '')).toUpperCase();
+};
+// Store name: at most 24 characters in the header, then an ellipsis, so it never runs into the item count.
+const clipName = (s) => {
+  const a = Array.from(String(s || '').trim());
+  return a.length > 24 ? a.slice(0, 23).join('').trimEnd() + '…' : a.join('');
+};
+const noun = (n) => (n === 1 ? 'item' : 'items');
+
+// The saved list is kept on the diner's phone for the day, so a refresh or a lost signal does not empty it.
+const LIST_KEY = 'smm_list_' + (STORE.sid || 'sample');
+const listName = (d) => d.key || d.name;
+const loadList = () => {
+  try {
+    const v = JSON.parse(window.localStorage.getItem(LIST_KEY));
+    if (!v || v.day !== new Date().toDateString()) return {};
+    const wish = {};
+    ALL.forEach((d) => { if (v.items.includes(listName(d))) wish[d.id] = true; });
+    return wish;
+  } catch (e) { return {}; }
+};
+let listSaved = null;
+const saveList = (wish) => {
+  const text = JSON.stringify(ALL.filter((d) => wish[d.id]).map(listName));
+  if (text === listSaved) return;
+  listSaved = text;
+  try { window.localStorage.setItem(LIST_KEY, JSON.stringify({ day: new Date().toDateString(), items: JSON.parse(text) })); } catch (e) { /* storage blocked */ }
+};
+
+class Component extends DCLogic {
+  state = { rated: myRating(), cat: CATS[0], filter: '', offerSeen: false, wish: loadList(), sheet: false, pop: '', undo: null, pos: 1, hint: false, hintStep: 0, burst: '', bx: 0, by: 0, br: 0, bump: false };
+
+  componentWillUnmount() { clearTimeout(this._ut); if (this._stop) this._stop(); }
+
+  // ---- actions -------------------------------------------------------------------------------
+  // The arrow on the first item does the first swipe: the next item, or the next category if this one has only one.
+  nextItem() {
+    const pg = this.pager;
+    if (!pg) return;
+    const panel = pg.children[Math.max(0, CATS.indexOf(this.state.cat))];
+    if (panel && panel.scrollHeight > panel.clientHeight * 1.5) panel.scrollBy({ top: panel.clientHeight, behavior: reduced() ? 'auto' : 'smooth' });
+    else if (CATS.length > 1) this.goTo(CATS[(CATS.indexOf(this.state.cat) + 1) % CATS.length]);
+  }
+
+  // Sends a link that opens the menu on this item: the phone's share sheet where there is one, otherwise WhatsApp.
+  shareItem(d) {
+    if (!d) return;
+    const url = window.location.origin + window.location.pathname + '?item=' + encodeURIComponent(d.key || d.id);
+    const text = d.name + (d.price ? ' (' + d.price + ')' : '') + ' at ' + STORE.name;
+    track({ t: 'act', a: 'share' });
+    const whatsapp = () => window.open('https://wa.me/?text=' + encodeURIComponent(text + '\n' + url), '_blank', 'noopener');
+    try {
+      if (navigator.share) { navigator.share({ title: STORE.name, text, url }).catch((e) => { if (e && e.name !== 'AbortError') whatsapp(); }); return; }
+    } catch (e) { /* fall back */ }
+    whatsapp();
+  }
+
+  // Show only items with this label ('' shows everything). Swiping works exactly as before on what is left.
+  setFilter(label) {
+    const at = D[this.state.pos - 1];
+    showOnly(label);
+    const cat = at && CATS.includes(at.cat) ? at.cat : CATS[0];
+    this._seen = null;
+    this.setState({ filter: label, cat, pos: STARTS[CATS.indexOf(cat)] + 1 });
+    this.filterTag(label);
+    setTimeout(() => {
+      const pg = this.pager;
+      if (!pg) return;
+      Array.from(pg.children).forEach((p) => { p.scrollTop = 0; });
+      pg.scrollTo({ left: CATS.indexOf(cat) * pg.clientWidth, behavior: 'auto' });
+      this.reveal(CATS.indexOf(cat));
+    }, 60);
+  }
+
+  // The small "VEG x" tag under the categories, so nobody thinks the store has only these items.
+  filterTag(label) {
+    if (this._tag) { this._tag.remove(); this._tag = null; }
+    if (!label) return;
+    const b = this.pager.ownerDocument.createElement('button');
+    b.type = 'button';
+    b.className = 'ftag fadeIn';
+    b.textContent = label + '  \u00d7';
+    b.setAttribute('aria-label', 'Remove filter ' + label + ' and show all items');
+    b.onclick = () => this.setFilter('');
+    this.tagRow().append(b);
+    this._tag = b;
+  }
+
+  // The filter sheet: "All items" or one of the labels this menu uses.
+  openFilter() {
+    if (this._flt || !this.pager) return;
+    const at = this.panelHost();
+    const doc = this.pager.ownerDocument;
+    const win = doc.defaultView || window;
+    const el = (tag, cls, text) => { const n = doc.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
+    const box = el('div', 'flt fadeIn' + at.cls), card = el('div', 'fcard sheetUp'), list = el('div', 'fl');
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-label', 'Show only');
+    const onPop = () => remove();
+    const remove = () => { win.removeEventListener('popstate', onPop); box.remove(); this._flt = null; };
+    const close = () => { const pushed = win.history.state && win.history.state.smmFilter; remove(); if (pushed) win.history.back(); };
+    const current = (this.state.filter || '').toLowerCase();
+    [''].concat(menuLabels(ALL)).forEach((name) => {
+      const n = name ? ALL.filter((d) => carries(d, name)).length : ALL.length;
+      const b = el('button');
+      b.type = 'button';
+      b.setAttribute('aria-pressed', String(name.toLowerCase() === current));
+      b.append(el('span', '', name || 'All items'), el('small', '', String(n)));
+      b.onclick = () => { close(); this.setFilter(name); };
+      list.append(b);
+    });
+    card.append(el('h2', '', 'Show only'), list);
+    box.append(card);
+    box.onclick = (e) => { if (e.target === box) close(); };
+    at.node.append(box);
+    this._flt = box;
+    try { win.history.pushState({ smmFilter: 1 }, ''); win.addEventListener('popstate', onPop); } catch (e) { /* history not available */ }
+  }
+  // Keep the highlighted category centred in the tab strip however the category changed.
+  reveal(idx) {
+    setTimeout(() => {
+      const tabs = (this.pager && this.pager.ownerDocument || document).getElementById('tabs');
+      const el = tabs && tabs.children[idx];
+      if (!el) return;
+      const left = el.getBoundingClientRect().left - tabs.getBoundingClientRect().left + tabs.scrollLeft - (tabs.clientWidth - el.offsetWidth) / 2;
+      tabs.scrollTo({ left: Math.max(0, left), behavior: reduced() ? 'auto' : 'smooth' });
+    }, 0);
+  }
+  setCat(c) {
+    if (c === this.state.cat) return;
+    this.reveal(CATS.indexOf(c));
+    this.setState({ cat: c });
+  }
+  goTo(c) {
+    this.setCat(c);
+    if (this.pager) this.pager.scrollTo({ left: CATS.indexOf(c) * this.pager.clientWidth, behavior: reduced() ? 'auto' : 'smooth' });
+  }
+  jumpTo(d) {
+    if (D.indexOf(d) < 0) { this.setState({ sheet: false }); this.setFilter(''); setTimeout(() => this.jumpTo(d), 140); return; }
+    this.setState({ sheet: false });
+    this.setCat(d.cat);
+    setTimeout(() => {
+      const pg = this.pager;
+      if (!pg) return;
+      const ci = CATS.indexOf(d.cat);
+      pg.scrollTo({ left: ci * pg.clientWidth, behavior: 'auto' });
+      const panel = pg.children[ci];
+      if (panel) panel.scrollTo({ top: D.filter((x) => x.cat === d.cat).indexOf(d) * panel.clientHeight, behavior: 'auto' });
+    }, 0);
+  }
+  flipWish(id) {
+    const item = ALL.find((x) => x.id === id);
+    const on = !this.state.wish[id];
+    if (on && item && item.off) return; // sold out: it cannot be added
+    if (on && item) track({ t: 'save', id: item.key }, 'save:' + item.key);
+    this.setState({ wish: { ...this.state.wish, [id]: on }, pop: on ? id : '', bump: on });
+    if (!on) return;
+    try { if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(8); } catch (e) { /* not supported */ }
+    clearTimeout(this._bt);
+    this._bt = setTimeout(() => this.setState({ bump: false }), 340);
+  }
+  showUndo(ids, text) {
+    clearTimeout(this._ut);
+    this.setState({ undo: { ids, text } });
+    this._ut = setTimeout(() => this.setState({ undo: null }), 4500);
+  }
+  // A quick second tap anywhere on an item saves it, with a burst where the finger landed.
+  tapItem(id, ev) {
+    if (ev && ev.target && ev.target.closest && ev.target.closest('button')) { this._tapAt = 0; return; }
+    const now = Date.now();
+    if (this._tapId !== id || now - this._tapAt >= 320) { this._tapId = id; this._tapAt = now; return; }
+    this._tapAt = 0;
+    const tapped = ALL.find((x) => x.id === id);
+    if (tapped && tapped.off) return;
+    if (!this.state.wish[id]) this.flipWish(id);
+    const rc = ev && ev.currentTarget && ev.currentTarget.getBoundingClientRect();
+    const bx = rc ? Math.round(ev.clientX - rc.left) : 0;
+    const by = rc ? Math.round(ev.clientY - rc.top) : 0;
+    const br = Math.round(Math.random() * 24 - 12);
+    const show = () => {
+      this.setState({ burst: id, bx, by, br });
+      clearTimeout(this._bst);
+      this._bst = setTimeout(() => this.setState({ burst: '' }), 950);
+    };
+    if (this.state.burst) { this.setState({ burst: '' }); setTimeout(show, 40); } else show();
+  }
+
+  // Where the offer and search panels go. In the built page the menu redraws #app, so they sit in <body>;
+  // in the design preview they stay inside the artboard.
+  panelHost() {
+    const doc = this.pager.ownerDocument;
+    return doc.getElementById('app') ? { node: doc.body, cls: '' } : { node: this.pager.parentNode, cls: ' in' };
+  }
+
+  // The row under the categories for the offer and filter tags.
+  tagRow() {
+    if (this._row && this._row.isConnected) return this._row;
+    const at = this.panelHost();
+    this._row = this.pager.ownerDocument.createElement('div');
+    this._row.className = 'tags' + at.cls;
+    at.node.append(this._row);
+    return this._row;
+  }
+
+  // A full screen to rate the visit: stars, the owner's questions and a comment. Everything is optional.
+  openRate() {
+    if (this._rv || !this.pager || !RATE) return;
+    this.setState({ sheet: false });
+    if (this._row) this._row.style.display = '';
+    const at = this.panelHost();
+    const doc = this.pager.ownerDocument;
+    const win = doc.defaultView || window;
+    const el = (tag, cls, text) => { const n = doc.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
+    const box = el('div', 'rv fadeIn' + at.cls), form = el('form'), x = el('button', 'x', '\u00d7');
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-label', 'Rate your visit');
+    const onPop = () => remove();
+    const remove = () => { win.removeEventListener('popstate', onPop); box.remove(); this._rv = null; };
+    const close = () => { const pushed = win.history.state && win.history.state.smmRate; remove(); if (pushed) win.history.back(); };
+    x.type = 'button'; x.setAttribute('aria-label', 'Close'); x.onclick = close;
+    const before = myRating();
+    let stars = 0;
+    const answers = {};
+    const send = el('button', 'send', 'Send');
+    send.type = 'submit';
+    const texts = [];
+    const ready = () => { send.disabled = !(stars || Object.keys(answers).length || texts.some((t) => t.value.trim()) || comment.value.trim()); };
+    const row = el('div', 'stars');
+    row.setAttribute('role', 'group');
+    row.setAttribute('aria-label', 'Your rating');
+    for (let i = 1; i <= 5; i++) {
+      const b = el('button', '', '\u2606');
+      b.type = 'button';
+      b.setAttribute('aria-label', i + (i > 1 ? ' stars' : ' star'));
+      b.onclick = () => {
+        stars = stars === i ? 0 : i;
+        Array.from(row.children).forEach((c, k) => { c.textContent = k < stars ? '\u2605' : '\u2606'; c.classList.toggle('lit', k < stars); c.setAttribute('aria-pressed', String(k < stars)); });
+        ready();
+      };
+      row.append(b);
+    }
+    const area = (label) => { const t = el('textarea'); t.maxLength = 300; t.placeholder = label; t.setAttribute('aria-label', label); t.oninput = ready; return t; };
+    form.append(x, el('h2', '', 'How was your visit to ' + STORE.name + '?'), row);
+    (RATE.questions || []).forEach((item, n) => {
+      const q = el('div', 'q');
+      q.append(el('b', '', item.q));
+      if (CHOICES[item.a]) {
+        const opts = el('div', 'opts');
+        CHOICES[item.a].forEach((c) => {
+          const b = el('button', '', c);
+          b.type = 'button';
+          b.setAttribute('aria-pressed', 'false');
+          b.onclick = () => {
+            const off = answers[n] === c;
+            if (off) delete answers[n]; else answers[n] = c;
+            Array.from(opts.children).forEach((o) => o.setAttribute('aria-pressed', String(!off && o === b)));
+            ready();
+          };
+          opts.append(b);
+        });
+        q.append(opts);
+      } else {
+        const t = area('Type here');
+        t.dataset.n = n;
+        texts.push(t);
+        q.append(t);
+      }
+      form.append(q);
+    });
+    const comment = area('Anything else? (optional)');
+    form.append(comment, el('div', 'spacer'), send, el('p', 'note'));
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      texts.forEach((t) => { if (t.value.trim()) answers[t.dataset.n] = t.value.trim(); });
+      const given = { stars, comment: comment.value.trim(), answers: Object.keys(answers).map((n) => ({ q: RATE.questions[n].q, a: answers[n] })) };
+      if (!SAMPLE) {
+        send.disabled = true;
+        let ok = false;
+        try { ok = (await fetch(win.location.pathname.replace(/\/+$/, '') + '/f', { method: 'POST', body: JSON.stringify({ ...given, pid: phoneCode() }), keepalive: true })).ok; } catch (err) { /* offline */ }
+        if (!ok) {
+          send.disabled = false;
+          form.querySelector('.note').textContent = 'We could not send it. Please try again in a while.';
+          return;
+        }
+      }
+      const kept = { ...given, day: rateDay() };
+      try { win.localStorage.setItem(RATE_KEY, JSON.stringify(kept)); } catch (err) { /* storage blocked */ }
+      this.setState({ rated: kept });
+      form.textContent = '';
+      const thanks = el('h2', '', 'Thank you!');
+      const done = el('button', 'send', 'Back to the menu');
+      done.type = 'button';
+      done.onclick = close;
+      form.append(x, el('div', 'spacer'), thanks, el('p', 'note', 'Your feedback reaches ' + STORE.name + '.'), el('div', 'spacer'));
+      // offered to everyone, whatever they rated
+      if (SHOP.review) {
+        const g = el('a', 'gl', 'Also review us on Google');
+        g.href = SHOP.sample ? '#' : SHOP.review;
+        g.target = '_blank';
+        g.rel = 'noopener';
+        g.onclick = (ev) => { if (SHOP.sample) { ev.preventDefault(); return; } track({ t: 'act', a: 'review' }); sendCounts(); };
+        done.style.cssText = 'background:transparent;color:#fff;border:1px solid rgba(255,255,255,.3)';
+        form.append(g);
+      }
+      form.append(done);
+    };
+    box.append(form);
+    if (before) {
+      if (before.stars) row.children[before.stars - 1].click();
+      comment.value = before.comment || '';
+      (RATE.questions || []).forEach((item, n) => {
+        const was = (before.answers || []).find((a) => a.q === item.q);
+        if (!was) return;
+        const q = form.querySelectorAll('.q')[n];
+        if (CHOICES[item.a]) Array.from(q.querySelectorAll('.opts button')).forEach((b) => { if (b.textContent === was.a) b.click(); });
+        else q.querySelector('textarea').value = was.a;
+      });
+      send.textContent = 'Update';
+    }
+    ready();
+    at.node.append(box);
+    this._rv = box;
+    try { win.history.pushState({ smmRate: 1 }, ''); win.addEventListener('popstate', onPop); } catch (e) { /* history not available */ }
+  }
+
+  // The offers sheet, opened from the icon at the side.
+  openOffers() {
+    if (this._off || !this.pager || !OFFERS.length) return;
+    const at = this.panelHost();
+    const doc = this.pager.ownerDocument;
+    const win = doc.defaultView || window;
+    const el = (tag, cls, text) => { const n = doc.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
+    const box = el('div', 'flt fadeIn' + at.cls), card = el('div', 'fcard sheetUp'), list = el('div', 'fl');
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-label', 'Offers');
+    const onPop = () => remove();
+    const remove = () => { win.removeEventListener('popstate', onPop); box.remove(); this._off = null; };
+    const close = () => { const pushed = win.history.state && win.history.state.smmOffers; remove(); if (pushed) win.history.back(); };
+    const day = (iso) => { const d = new Date(iso + 'T00:00:00'); return isNaN(d) ? '' : 'Valid till ' + d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }); };
+    OFFERS.forEach((o) => {
+      const row = el('div', 'of');
+      row.append(el('p', '', o.text));
+      if (o.until && day(o.until)) row.append(el('small', '', day(o.until)));
+      list.append(row);
+    });
+    const done = el('button', 'ofx', 'Close');
+    done.type = 'button';
+    done.onclick = close;
+    card.append(el('h2', '', OFFERS.length > 1 ? 'Offers' : 'Offer'), list, done);
+    box.append(card);
+    box.onclick = (e) => { if (e.target === box) close(); };
+    at.node.append(box);
+    this._off = box;
+    try { win.history.pushState({ smmOffers: 1 }, ''); win.addEventListener('popstate', onPop); } catch (e) { /* history not available */ }
+    if (!this.state.offerSeen) track({ t: 'act', a: 'offer' });
+    this.setState({ offerSeen: true });
+  }
+
+  // The search panel sits outside the reel's template, so typing is never disturbed by the menu redrawing.
+  openSearch() {
+    if (this._srch || !this.pager) return;
+    const doc = this.pager.ownerDocument;
+    const at = this.panelHost();
+    const host = at.node;
+    const win = doc.defaultView || window;
+    const el = (tag, cls, text) => { const n = doc.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
+    const box = el('div', 'srch fadeIn' + at.cls);
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-label', 'Search the menu');
+    const top = el('div', 'top'), input = el('input'), x = el('button', 'x', '\u00d7'), res = el('div', 'res');
+    input.type = 'search';
+    input.placeholder = 'Search the menu';
+    input.setAttribute('aria-label', 'Search the menu');
+    input.autocomplete = 'off';
+    input.enterKeyHint = 'search';
+    x.type = 'button';
+    x.setAttribute('aria-label', 'Close search');
+    top.append(input, x);
+    box.append(top, res);
+    // what was searched is counted once the diner stops typing, or taps a result
+    let typed = 0;
+    const count = () => { clearTimeout(typed); const q = input.value.trim(); if (q.length >= 2) track({ t: 'search', q, n: searchItems(ALL, q).length }, 'q:' + fold(q)); };
+    const draw = () => {
+      clearTimeout(typed);
+      typed = setTimeout(count, 1500);
+      res.textContent = '';
+      const q = input.value.trim();
+      if (!q) { res.append(el('div', 'none', 'Type a name to search.')); return; }
+      const found = searchItems(ALL, q);
+      if (!found.length) { res.append(el('div', 'none', 'Nothing matches \u201c' + q + '\u201d.')); return; }
+      found.slice(0, 150).forEach((d) => {
+        const b = el('button'), t = el('span', 't', d.name);
+        b.type = 'button';
+        b.dir = RTL.test(d.name) ? 'rtl' : 'ltr';
+        t.append(el('span', 'c', d.cat));
+        if (d.off) t.lastChild.append(' \u00b7 ', el('b', '', 'Not available'));
+        b.append(t, el('span', 'p', d.price));
+        b.onclick = () => { count(); close(); this.jumpTo(d); };
+        res.append(b);
+      });
+    };
+    // The phone's back button closes search instead of leaving the menu.
+    const onPop = () => remove();
+    const remove = () => { clearTimeout(typed); win.removeEventListener('popstate', onPop); box.remove(); this._srch = null; };
+    const close = () => { const pushed = win.history.state && win.history.state.smmSearch; remove(); if (pushed) win.history.back(); };
+    input.oninput = draw;
+    input.onkeydown = (e) => { if (e.key === 'Escape') close(); else if (e.key === 'Enter') input.blur(); };
+    x.onclick = close;
+    host.append(box);
+    this._srch = box;
+    try { win.history.pushState({ smmSearch: 1 }, ''); win.addEventListener('popstate', onPop); } catch (e) { /* history not available */ }
+    draw();
+    input.focus();
+  }
+
+  // ---- view data -----------------------------------------------------------------------------
+  renderVals() {
+    const s = this.state;
+    saveList(s.wish);
+    const mk = (d, i, ci) => {
+      const saved = !!s.wish[d.id];
+      const rgb = hex3(d.bg).map((v) => Math.round(v * 0.36 + 9));
+      const gl = hex3(d.bg).map((v) => Math.min(255, Math.round(v * 0.9 + 40)));
+      return {
+        name: d.name, sub: d.sub, img: d.img, hasSub: !!d.sub, hasPrice: !!d.price, priceText: d.price,
+        hasPhoto: !!d.img, noPhoto: !d.img, initials: initialsOf(d.name), dir: RTL.test(d.name) ? 'rtl' : 'ltr',
+        tint: 'rgb(' + rgb + ')', tint0: 'rgba(' + rgb + ',0)', glowC: 'rgba(' + gl + ',.42)',
+        showChevron: ci === 0 && i === 0,
+        next: () => this.nextItem(),
+        hasBadge: !!d.type, badge: d.type, hasBadge2: d.off || !!d.label, badge2: d.off ? 'Not available' : d.label,
+        photoFilter: d.off ? 'filter:grayscale(1) brightness(.72);' : '',
+        tap: (ev) => this.tapItem(d.id, ev),
+        bursting: s.burst === d.id, bx: s.bx, by: s.by, br: s.br, pop: s.pop === d.id ? 'pop' : '',
+        wished: saved, wishText: d.off && !saved ? 'Unavailable' : saved ? 'Saved' : 'Save', wishFill: saved ? 'currentColor' : 'none',
+        saveStyle: saved ? 'background:' + ACCENT + ';color:#17120A;border:1px solid transparent;' : 'background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.24);',
+        wishLabel: (saved ? 'Remove from my list: ' : 'Save to my list: ') + d.name,
+        wish: () => this.flipWish(d.id)
+      };
+    };
+    const panels = CATS.map((c, ci) => ({ dishes: D.filter((d) => d.cat === c).map((d, i) => mk(d, i, ci)) }));
+    const chips = CATS.map((c) => ({
+      label: c, active: s.cat === c, pick: () => this.goTo(c),
+      style: s.cat === c ? 'background:linear-gradient(' + ACCENT + ',' + ACCENT + ') no-repeat 15px calc(100% - 1px) / calc(100% - 30px) 3px;color:' + ACCENT + ';font-weight:700;' : 'color:#fff;'
+    }));
+    const lines = ALL.filter((d) => s.wish[d.id]).map((d) => ({
+      name: d.name, priceText: d.price, dir: RTL.test(d.name) ? 'rtl' : 'ltr',
+      goLabel: 'Go to ' + d.name, removeLabel: 'Remove ' + d.name + ' from my list',
+      go: () => this.jumpTo(d),
+      remove: () => { this.setState({ wish: { ...this.state.wish, [d.id]: false } }); this.showUndo([d.id], d.name + ' removed'); }
+    }));
+    const count = lines.length;
+    const pos = Math.min(s.pos, D.length);
+    const cur = D[Math.max(0, Math.min(D.length, s.pos) - 1)] || D[0];
+    const curSaved = !!(cur && s.wish[cur.id]);
+    return {
+      saveClass: curSaved ? 'on' : cur && cur.off ? 'dim' : '', saveOn: curSaved ? 'true' : 'false', saveFill: curSaved ? 'currentColor' : 'none', savePop: cur && s.pop === cur.id ? 'pop' : '',
+      saveLabel: cur ? (curSaved ? 'Remove from my list: ' : 'Save to my list: ') + cur.name : 'Save',
+      saveCurrent: () => { const d = D[this.state.pos - 1]; if (d) this.flipWish(d.id); },
+      shareCurrent: () => this.shareItem(D[this.state.pos - 1]),
+      panels, chips, lines, count, hasCount: count > 0, countText: count + ' ' + noun(count),
+      countBadge: count > 99 ? '99+' : String(count), bumpClass: s.bump ? 'bump' : '',
+      listAria: count > 0 ? 'Open my list, ' + count + ' ' + noun(count) + ' saved' : 'Open my list',
+      hasLines: count > 0, noLines: count === 0, sheet: s.sheet,
+      openCart: () => { if (this._row) this._row.style.display = 'none'; this.setState({ sheet: true }); }, closeCart: () => { if (this._row) this._row.style.display = ''; this.setState({ sheet: false }); },
+      hasUndo: !!s.undo, undoText: s.undo ? s.undo.text : '',
+      undoRemove: () => {
+        const u = this.state.undo;
+        if (!u) return;
+        clearTimeout(this._ut);
+        const w = { ...this.state.wish };
+        u.ids.forEach((id) => { w[id] = true; });
+        this.setState({ wish: w, undo: null });
+      },
+      clearAll: () => {
+        const ids = ALL.filter((x) => this.state.wish[x.id]).map((x) => x.id);
+        this.setState({ wish: {} });
+        this.showUndo(ids, 'List cleared');
+      },
+      hasOffers: OFFERS.length > 0, offerNew: !s.offerSeen, openOffers: () => this.openOffers(), offerLabel: OFFERS.length > 1 ? 'Show offers' : 'Show offer',
+      canRate: !!RATE, openRate: () => this.openRate(),
+      rateStars: starsText(s.rated ? s.rated.stars : 0), rateText: s.rated ? 'Change rating' : 'Rate us',
+      rateAria: s.rated ? 'You rated us ' + s.rated.stars + ' of 5. Change your rating' : 'Rate us', hasLogo: !!SHOP.logo, logo: SHOP.logo || '', showPowered: !SHOP.hidePowered,
+      canSearch: ALL.length > SEARCH_FROM,
+      canFilter: SHOP.filter !== false && menuLabels(ALL).length > 0, filterClass: s.filter ? 'on' : '', filterAria: s.filter ? 'Filter: showing ' + s.filter : 'Filter the menu', openFilter: () => this.openFilter(), openSearch: () => this.openSearch(),
+      restName: clipName(STORE.name), restFull: STORE.name, posNum: pos, posTotal: D.length, posAria: 'Item ' + pos + ' of ' + D.length,
+      hintOn: s.hint, hintS0: s.hintStep === 0, hintS1: s.hintStep === 1, hintS2: s.hintStep === 2,
+      hintText: ['Swipe up for the next item', 'Swipe sideways for categories', 'Double-tap to save an item'][s.hintStep] || '',
+      hintD0: s.hintStep === 0 ? 1 : 0.35, hintD1: s.hintStep === 1 ? 1 : 0.35, hintD2: s.hintStep === 2 ? 1 : 0.35,
+      setPager: (el) => { this.pager = el; if (el && !this._ready) { this._ready = true; this.init(el); } },
+      onPager: (ev) => {
+        const c = CATS[Math.round(ev.target.scrollLeft / (ev.target.clientWidth || 1))];
+        if (c) this.setCat(c);
+      },
+      pDown: (ev) => this.dragStart(ev), pMove: (ev) => this.dragMove(ev), pUp: (ev) => this.dragEnd(ev),
+      pClick: (ev) => { if (this.suppress) { ev.stopPropagation(); ev.preventDefault(); } }
+    };
+  }
+
+  // ---- one-time behaviours, started when the reel first appears -------------------------------
+  init(el) {
+    const doc = el.ownerDocument;
+    const win = doc.defaultView || window;
+    const timers = [];
+    const listeners = [];
+    const on = (target, type, fn, opts) => { target.addEventListener(type, fn, opts); listeners.push(() => target.removeEventListener(type, fn, opts)); };
+    this._stop = () => { timers.forEach(clearTimeout); listeners.forEach((off) => off()); };
+    this.initHint(el, doc, on, timers);
+    this.initTracking(el, on);
+    this.initNavigation(el, win, on);
+    this.initEntrance(el, doc, on, timers);
+    // a shared link opens on its item
+    const wanted = new URLSearchParams(win.location.search).get('item');
+    const item = wanted && ALL.find((d) => (d.key || d.id) === wanted);
+    if (item) timers.push(setTimeout(() => this.jumpTo(item), 300));
+  }
+
+  // First-visit gesture hint. Only a real swipe, wheel turn or key press ends it (phones touch the page at once).
+  initHint(el, doc, on, timers) {
+    let visits = 0, forced = false;
+    try { visits = parseInt(window.localStorage.getItem('cravely_hint_v2') || '0', 10) || 0; forced = /[?&]hint=1/.test(window.location.search); } catch (e) { /* storage blocked */ }
+    if (visits >= 3 && !forced) return;
+    const t0 = Date.now();
+    const hintTimers = [];
+    let done = false;
+    const finish = (swiped) => {
+      if (done) return;
+      done = true;
+      hintTimers.forEach(clearTimeout);
+      this.setState({ hint: false });
+      try { window.localStorage.setItem('cravely_hint_v2', String(swiped ? 3 : visits + 1)); } catch (e) { /* storage blocked */ }
+    };
+    const swiped = () => finish(true);
+    on(el, 'scroll', () => { if (Date.now() - t0 > 1200) finish(true); }, { passive: true });
+    ['wheel', 'touchmove', 'keydown'].forEach((n) => on(doc, n, swiped, { capture: true, passive: true }));
+    hintTimers.push(setTimeout(() => { if (!done) this.setState({ hint: true, hintStep: 0 }); }, 900));
+    hintTimers.push(setTimeout(() => this.setState({ hintStep: 1 }), 3900));
+    hintTimers.push(setTimeout(() => this.setState({ hintStep: 2 }), 6900));
+    hintTimers.push(setTimeout(() => finish(false), 10400));
+    timers.push(...hintTimers);
+  }
+
+  // Where am I: the item number across the whole menu, kept current while scrolling.
+  initTracking(el, on) {
+    let tt = 0;
+    const update = () => {
+      const ci = Math.max(0, Math.min(CATS.length - 1, Math.round(el.scrollLeft / (el.clientWidth || 1))));
+      const p = el.children[ci];
+      if (!p) return;
+      const n = p.querySelectorAll('section').length || 1;
+      const di = Math.max(0, Math.min(n - 1, Math.round(p.scrollTop / (p.clientHeight || 1))));
+      this._at = { ci, di };
+      if (STARTS[ci] + di + 1 !== this.state.pos) this.setState({ pos: STARTS[ci] + di + 1 });
+      const seen = D[STARTS[ci] + di];
+      if (seen !== this._seen) {
+        this._seen = seen;
+        clearTimeout(this._vt);
+        if (seen) this._vt = setTimeout(() => track({ t: 'view', id: seen.key }, 'view:' + seen.key), 1200);
+      }
+    };
+    on(el, 'scroll', () => { if (!tt) tt = setTimeout(() => { tt = 0; update(); }, 30); }, true);
+    setTimeout(update, 0);
+    setTimeout(update, 500);
+  }
+
+  // Endless menu: past the last item of a category the next swipe glides into the next category, and past
+  // the last category back to the first (and the same going the other way, up or sideways).
+  initNavigation(el, win, on) {
+    const panelOf = (t) => (t && t.closest ? t.closest('.fxc') : null);
+    const activePanel = () => el.children[Math.max(0, CATS.indexOf(this.state.cat))];
+    // "On the last / first item", with room for one that is still easing into place after the previous swipe.
+    const atEnd = (p) => p.scrollHeight - (p.scrollTop + p.clientHeight) < 0.6 * (p.clientHeight || 1);
+    const atStart = (p) => p.scrollTop < 0.6 * (p.clientHeight || 1);
+    const atLeft = () => el.scrollLeft < 0.15 * (el.clientWidth || 1);
+    const atRight = () => el.scrollWidth - (el.scrollLeft + el.clientWidth) < 0.15 * (el.clientWidth || 1);
+    const snapOff = (fn) => { el.style.scrollSnapType = 'none'; fn(); el.style.scrollSnapType = ''; };
+
+    // A copy of just the item on screen, used for the slide (cheap, unlike copying a whole category).
+    const ghostOf = (panel) => {
+      const g = document.createElement('div');
+      g.className = panel.className;
+      g.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden;container-type:size;will-change:transform';
+      const secs = panel.querySelectorAll('section');
+      const sec = secs[Math.max(0, Math.min(secs.length - 1, Math.round(panel.scrollTop / (panel.clientHeight || 1))))];
+      if (sec) g.appendChild(sec.cloneNode(true));
+      return g;
+    };
+    const go = (dir, axis) => {
+      const horiz = axis === 'x';
+      const now = Date.now();
+      if (this._navLock && now < this._navLock) return;
+      this._navLock = now + 750;
+      const w = el.clientWidth || 1;
+      const ni = (Math.round(el.scrollLeft / w) + dir + CATS.length) % CATS.length;
+      const cur = el.children[Math.round(el.scrollLeft / w)];
+      const next = el.children[ni];
+      const finish = () => {
+        const count = Math.max(1, D.filter((d) => d.cat === CATS[ni]).length);
+        if (next) next.scrollTop = (dir > 0 || horiz ? 0 : count - 1) * (next.clientHeight || 0);
+        this.setCat(CATS[ni]);
+        snapOff(() => { el.scrollLeft = ni * w; });
+      };
+      if (!cur || !next || reduced() || !el.animate) { finish(); return; }
+      const host = el.parentElement;
+      const ov = document.createElement('div');
+      ov.setAttribute('aria-hidden', 'true');
+      ov.style.cssText = 'position:absolute;overflow:hidden;pointer-events:none;z-index:5;left:' + el.offsetLeft + 'px;top:' + el.offsetTop + 'px;width:' + el.clientWidth + 'px;height:' + el.clientHeight + 'px';
+      const ghost = ghostOf(cur);
+      ov.appendChild(ghost);
+      host.appendChild(ov);
+      finish();
+      const move = horiz ? 'translateX' : 'translateY';
+      const opts = { duration: 520, easing: 'cubic-bezier(.32,.72,.2,1)', fill: 'forwards' };
+      const from = dir > 0 ? '100%' : '-100%', out = dir > 0 ? '-100%' : '100%';
+      ghost.animate([{ transform: move + '(0)' }, { transform: move + '(' + out + ')' }], opts);
+      // Sideways the incoming item is a copy too, so a moving panel never changes the pager's scrollable width.
+      const incoming = horiz ? ghostOf(next) : next;
+      if (horiz) ov.appendChild(incoming);
+      const anim = incoming.animate([{ transform: move + '(' + from + ')' }, { transform: move + '(0)' }], opts);
+      const done = () => {
+        ov.remove();
+        if (horiz && this.state.cat === CATS[ni] && Math.abs(el.scrollLeft - ni * w) > 1) snapOff(() => { el.scrollLeft = ni * w; });
+      };
+      anim.onfinish = done; anim.oncancel = done;
+      setTimeout(done, 670);
+    };
+    this._go = go;
+
+    // Mouse wheel / trackpad: one item per flick; a flick on the last/first item crosses to the next category.
+    let wg = { t: 0, lock: 0, fired: false, end: false, start: false };
+    let wx = { t: 0, l: false, r: false, fired: false };
+    on(el, 'wheel', (ev) => {
+      const ax = Math.abs(ev.deltaX), ay = Math.abs(ev.deltaY);
+      const now = Date.now();
+      if (ax > ay && ax >= 8) {
+        if (now - wx.t > 140) wx = { t: now, l: atLeft(), r: atRight(), fired: false };
+        wx.t = now;
+        // Once a gesture has wrapped around, the rest of it (trackpad momentum) must not scroll the new category.
+        if (wx.fired) { ev.preventDefault(); return; }
+        if ((ev.deltaX > 0 && wx.r) || (ev.deltaX < 0 && wx.l)) { wx.fired = true; ev.preventDefault(); go(ev.deltaX > 0 ? 1 : -1, 'x'); }
+        return;
+      }
+      if (ay < 4 || this.state.sheet) return;
+      const p = activePanel();
+      if (!p) return;
+      ev.preventDefault();
+      if (now - wg.t > 140) wg = { t: now, lock: wg.lock, fired: false, end: atEnd(p), start: atStart(p) };
+      wg.t = now;
+      if (wg.fired || now < wg.lock) return;
+      wg.fired = true;
+      const h = p.clientHeight || 1;
+      const last = p.querySelectorAll('section').length - 1;
+      const target = Math.round(p.scrollTop / h) + (ev.deltaY > 0 ? 1 : -1);
+      if (target < 0 || target > last) {
+        if (ev.deltaY > 0 ? wg.end : wg.start) go(ev.deltaY > 0 ? 1 : -1);
+        return;
+      }
+      wg.lock = now + 420;
+      p.scrollTo({ top: target * h, behavior: 'smooth' });
+    }, { passive: false });
+
+    // Touch: scrolling itself is native; we only add the cross-over when the swipe starts on an end.
+    let t0 = null;
+    on(el, 'touchstart', (ev) => {
+      const p = panelOf(ev.target), t = ev.touches[0];
+      t0 = p && t ? { y: t.clientY, x: t.clientX, end: atEnd(p), start: atStart(p), l: atLeft(), r: atRight() } : null;
+    }, { passive: true });
+    const swipe = (t, min, ratio) => {
+      const dy = t.clientY - t0.y, dx = t.clientX - t0.x;
+      if (Math.abs(dy) > min && Math.abs(dy) > Math.abs(dx) * ratio) {
+        if (dy < 0 && t0.end) return go(1), true;
+        if (dy > 0 && t0.start) return go(-1), true;
+      } else if (Math.abs(dx) > min && Math.abs(dx) > Math.abs(dy) * ratio) {
+        if (dx > 0 && t0.l) return go(-1, 'x'), true;
+        if (dx < 0 && t0.r) return go(1, 'x'), true;
+      }
+      return false;
+    };
+    // Decided when the finger lifts, never mid-swipe: otherwise the rest of the same swipe would scroll the new category.
+    on(el, 'touchend', (ev) => { if (t0 && ev.changedTouches[0]) swipe(ev.changedTouches[0], 28, 1.2); t0 = null; }, { passive: true });
+    on(el, 'touchcancel', () => { t0 = null; }, { passive: true });
+
+    on(el, 'keydown', (ev) => {
+      const p = panelOf(ev.target) || activePanel();
+      if (!p) return;
+      if (ev.key === 'ArrowRight' && atRight()) go(1, 'x');
+      else if (ev.key === 'ArrowLeft' && atLeft()) go(-1, 'x');
+      else if ((ev.key === 'ArrowDown' || ev.key === 'PageDown') && atEnd(p)) go(1);
+      else if ((ev.key === 'ArrowUp' || ev.key === 'PageUp') && atStart(p)) go(-1);
+    });
+
+    // Rotation or a resized window: keep the same item in view.
+    let rz = 0;
+    on(win, 'resize', () => {
+      clearTimeout(rz);
+      rz = setTimeout(() => {
+        const at = this._at || { ci: 0, di: 0 };
+        const p = el.children[at.ci];
+        snapOff(() => { el.scrollLeft = at.ci * (el.clientWidth || 1); });
+        if (p) p.scrollTop = at.di * (p.clientHeight || 0);
+      }, 120);
+    });
+  }
+
+  // A short entrance each time an item comes into view. Driven by position, re-checked while idle, so a
+  // screen can never stay hidden after a quick swipe or a category slide.
+  initEntrance(el, doc, on, timers) {
+    if (reduced()) return;
+    const mark = () => {
+      const w = el.clientWidth || 1;
+      const pr = el.getBoundingClientRect();
+      new Set([Math.floor(el.scrollLeft / w), Math.ceil(el.scrollLeft / w)]).forEach((ci) => {
+        const p = el.children[ci];
+        if (!p) return;
+        p.querySelectorAll('section').forEach((sec) => {
+          const r = sec.getBoundingClientRect();
+          const vis = Math.max(0, Math.min(r.bottom, pr.bottom) - Math.max(r.top, pr.top));
+          const hz = Math.max(0, Math.min(r.right, pr.right) - Math.max(r.left, pr.left));
+          const ratio = (vis / (r.height || 1)) * (hz / (r.width || 1));
+          if (ratio >= 0.55) sec.classList.add('live');
+          else if (ratio < 0.15) sec.classList.remove('live');
+        });
+      });
+    };
+    let tm = 0;
+    const soon = () => { if (!tm) tm = setTimeout(() => { tm = 0; mark(); }, 40); };
+    on(el, 'scroll', soon, true);
+    on(window, 'resize', soon);
+    doc.documentElement.classList.add('cv-anim');
+    [0, 120, 600, 1500].forEach((ms) => timers.push(setTimeout(mark, ms)));
+    const iv = setInterval(mark, 300);
+    const prevStop = this._stop;
+    this._stop = () => { clearInterval(iv); prevStop(); };
+  }
+
+  // ---- mouse drag between categories (desktop) -----------------------------------------------
+  dragStart(ev) {
+    if (ev.pointerType !== 'mouse' || ev.button !== 0) return;
+    const el = ev.currentTarget;
+    this.drag = { x: ev.clientX, sl: el.scrollLeft, id: ev.pointerId, moved: false, el };
+  }
+  dragMove(ev) {
+    const d = this.drag;
+    if (!d) return;
+    const dx = ev.clientX - d.x;
+    if (!d.moved && Math.abs(dx) > 6) {
+      d.moved = true;
+      d.el.style.scrollSnapType = 'none';
+      try { d.el.setPointerCapture(d.id); } catch (e) { /* ignore */ }
+    }
+    if (d.moved) d.el.scrollLeft = d.sl - dx;
+  }
+  dragEnd(ev) {
+    const d = this.drag;
+    this.drag = null;
+    if (!d || !d.moved) return;
+    const dx = ev.clientX - d.x;
+    const w = d.el.clientWidth || 1;
+    const base = Math.round(d.sl / w);
+    try { d.el.releasePointerCapture(d.id); } catch (e) { /* ignore */ }
+    d.el.style.scrollSnapType = '';
+    this.suppress = true;
+    setTimeout(() => { this.suppress = false; }, 80);
+    if (this._go && ((base >= CATS.length - 1 && dx < -60) || (base <= 0 && dx > 60))) { this._go(dx < 0 ? 1 : -1, 'x'); return; }
+    const target = Math.max(0, Math.min(CATS.length - 1, dx < -60 ? base + 1 : (dx > 60 ? base - 1 : base)));
+    d.el.scrollTo({ left: target * w, behavior: reduced() ? 'auto' : 'smooth' });
+  }
+}
+</script>
+</body>
+</html>

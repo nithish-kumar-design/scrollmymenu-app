@@ -1,0 +1,4 @@
+ScrollMyMenu diner menu build
+Built: 2026-12-23
+Files: index.html + img/ (48 photos)
+Publish: copy these files to the GitHub Pages repo (4_Website_Repo_GitHub_Pages) and push.

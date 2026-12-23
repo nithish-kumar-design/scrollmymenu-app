@@ -1,0 +1,8 @@
+{
+  "name": "cravely-diner-menu",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Builds the ScrollMyMenu diner menu page from Main.dc.html",
+  "scripts": { "build": "node build_standalone.js && node build_minify.js" },
+  "devDependencies": { "clean-css": "^5.3.3", "terser": "^5.31.0" }
+}
