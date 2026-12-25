@@ -162,6 +162,20 @@ button.chev{flex:none;align-self:center;display:flex;align-items:center;justify-
 .srch .res .c b{font-weight:700;color:rgba(255,255,255,.75)}
 .srch .none{padding:32px 0;text-align:center;color:rgba(255,255,255,.62);font-size:15px}
 </style>
+<style>
+.langbtn{display:none;flex:none;align-items:center;gap:4px;min-height:28px;margin-right:8px;padding:0 10px;border-radius:14px;border:1px solid rgba(255,255,255,.45);background:rgba(15,14,12,.45);color:#fff;font:inherit;font-size:12px;font-weight:700;cursor:pointer;pointer-events:auto;position:relative}
+.langbtn::after{content:"";position:absolute;inset:-9px}
+.langbtn i{font-style:normal;font-size:10px}
+html.has-lang .langbtn{display:inline-flex}
+.langmenu{position:fixed;z-index:60;min-width:150px;padding:6px;border-radius:14px;background:#1b1916;border:1px solid rgba(255,255,255,.16);box-shadow:0 12px 32px rgba(0,0,0,.5);display:flex;flex-direction:column}
+.langmenu button{min-height:44px;padding:0 14px;border:0;border-radius:10px;background:transparent;color:#fff;font:inherit;font-size:16px;text-align:left;cursor:pointer}
+.langmenu button[aria-checked=true]{background:rgba(255,210,74,.16);color:#FFD24A;font-weight:700}
+html:not([lang=en]) [data-en]::after{content:attr(data-en);display:block;font-size:max(11px,.55em);font-weight:500;opacity:.7;letter-spacing:0;line-height:1.3;text-transform:none}
+html[lang=hi] *,html[lang=te] *{letter-spacing:0!important}
+html:not([lang=en]) .res .t[data-en]{display:flex;flex-direction:column}
+.res .t[data-en]::after{order:1}
+.res .t[data-en] .c{order:2}
+</style>
 </helmet>
 <div id="cv-root">
 <div id="stage" style="position:fixed;left:0;top:0;right:0;bottom:0;overflow:hidden;background:#0F0E0C;font-family:'DM Sans',system-ui,-apple-system,'Segoe UI',Roboto,'Noto Sans','Helvetica Neue',sans-serif;color:#fff">
@@ -197,7 +211,7 @@ button.chev{flex:none;align-self:center;display:flex;align-items:center;justify-
 <div class="hdr" style="position:absolute;top:0;left:0;right:0;z-index:6;height:var(--hdr);display:flex;flex-direction:column;align-items:center;padding:calc(var(--sa-top) + 8px) max(14px, var(--sa-right)) 0 max(14px, var(--sa-left));box-sizing:border-box;background:transparent;color:#fff;pointer-events:none;text-shadow:0 1px 8px rgba(0,0,0,.65)">
 <div style="width:min(100%,560px);box-sizing:border-box;padding:0 6px;display:flex;align-items:center;justify-content:space-between;gap:14px">
 <sc-if value="{{hasLogo}}" hint-placeholder-val="{{ false }}"><img class="lg" src="{{logo}}" alt=""></sc-if><span dir="auto" title="{{restFull}}" style="flex:1;min-width:0;max-width:24ch;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:'Righteous','Bricolage Grotesque','DM Sans',system-ui,-apple-system,'Segoe UI',Roboto,'Noto Sans',sans-serif;font-weight:400;font-size:20px;line-height:24px;letter-spacing:.01em">{{restName}}</span>
-<span role="status" aria-label="{{posAria}}" style="flex:none;font-size:13px;line-height:20px;font-weight:500;font-variant-numeric:tabular-nums;letter-spacing:.02em;color:rgba(255,255,255,.74);white-space:nowrap"><b style="font-weight:800;font-size:15px;color:#fff">{{posNum}}</b> / {{posTotal}}</span>
+<button type="button" class="langbtn" data-smm-lang data-nolang aria-label="Choose language" aria-haspopup="menu"><span>English</span><i aria-hidden="true">▾</i></button><span role="status" aria-label="{{posAria}}" style="flex:none;font-size:13px;line-height:20px;font-weight:500;font-variant-numeric:tabular-nums;letter-spacing:.02em;color:rgba(255,255,255,.74);white-space:nowrap"><b style="font-weight:800;font-size:15px;color:#fff">{{posNum}}</b> / {{posTotal}}</span>
 </div>
 </div>
 
@@ -327,7 +341,7 @@ const searchItems = (items, q) => {
   if (!words.length) return [];
   const byName = [], other = [];
   items.forEach((d) => {
-    const name = fold(d.name), all = name + ' ' + fold(d.cat) + ' ' + fold(d.sub);
+    const name = fold(d.name + ' ' + ((typeof window !== 'undefined' && window.SMM_LANG && window.SMM_LANG.find(d.name)) || '')), all = name + ' ' + fold(d.cat) + ' ' + fold(d.sub);
     if (words.every((w) => hits(w, name))) byName.push(d);
     else if (words.every((w) => hits(w, all))) other.push(d);
   });

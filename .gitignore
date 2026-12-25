@@ -18,3 +18,6 @@ sites/
 # made by release-board/build.js
 release-board/release-board.html
 release-board/data.json
+promo/*.mp4
+promo/*.webm
+promo/frames.jpg

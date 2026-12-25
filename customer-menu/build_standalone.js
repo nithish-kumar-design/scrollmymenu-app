@@ -69,9 +69,12 @@ function draw(){H=[];const html=render(tree,comp.renderVals());
 draw();
 if(comp.componentDidMount)comp.componentDidMount();
 })();`;
-const page=`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>ScrollMyMenu – local diner preview</title><meta name="theme-color" content="#0F0E0C">
+let page=`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>ScrollMyMenu – local diner preview</title><meta name="theme-color" content="#0F0E0C">
 ${head}
 <style>html,body{margin:0;background:#0F0E0C}#app{position:relative}</style></head><body><div id="app"></div>
 <script>${runtime.replace(/<\/script>/g,'<\\/script>')}</script><script>document.addEventListener('error',function(e){var t=e.target;if(!t||t.tagName!=='IMG')return;var n=(t._retry||0)+1;if(n>6)return;t._retry=n;var base=t.getAttribute('src').split('?')[0];setTimeout(function(){t.src=base+'?r='+n;},1200*n);},true);</script></body></html>`;
+// languages of the sample menu (lang.js), added as its own script at the end of the page
+page=page.replace(/<\/body>(?![\s\S]*<\/body>)/,()=>'<script>'+fs.readFileSync('lang.js','utf8').replace(/<\/script/gi,'<\\/script')+'</script></body>');
+if(!page.includes('smm_lang'))throw new Error('lang.js was not added: no </body> found');
 fs.mkdirSync('_work',{recursive:true});fs.writeFileSync('_work/standalone.html',page);
 console.log('built',page.length,'leftover blobs',leftover);

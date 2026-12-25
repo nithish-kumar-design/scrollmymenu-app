@@ -1,4 +1,4 @@
 ScrollMyMenu diner menu build
-Built: 2026-12-23
+Built: 2026-12-25
 Files: index.html + img/ (48 photos)
 Publish: copy these files to the GitHub Pages repo (sites/diner-menu) and push.
